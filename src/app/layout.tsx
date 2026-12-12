@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { JetBrains_Mono } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import { OchiPageTransition } from "@/components/ochi/page-transition";
 import { SmoothScroll } from "@/components/ochi/smooth-scroll";
 import { MAIN_ORIGIN } from "@/lib/domains";
@@ -104,6 +105,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SmoothScroll />
         <OchiPageTransition />
         {children}
+        <Analytics />
       </body>
     </html>
   );
