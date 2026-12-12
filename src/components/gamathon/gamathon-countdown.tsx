@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { Calendar, Clock, MapPin } from "lucide-react";
+import { Clock } from "lucide-react";
 import type { GamathonEventInfo } from "@/data/events";
 import { emptyGamathonEventInfo } from "@/lib/gamathon-config-types";
 
@@ -104,62 +104,38 @@ export function GamathonCountdown({
   const units = [
     { label: "Days", value: left ? pad2(left.days) : "--" },
     { label: "Hours", value: left ? pad2(left.hours) : "--" },
-    { label: "Mins", value: left ? pad2(left.minutes) : "--" },
-    { label: "Secs", value: left ? pad2(left.seconds) : "--" },
+    { label: "Minutes", value: left ? pad2(left.minutes) : "--" },
+    { label: "Seconds", value: left ? pad2(left.seconds) : "--" },
   ];
 
   return (
     <div
-      aria-label="Gamathon 4.0 countdown timer"
-      className="gamathon-pill-border mt-7 max-w-xl"
+      role="timer"
+      aria-label="Time left until Gamathon 4.0"
+      className="ochi-px"
     >
-      <div className="rounded-[10px] bg-[#18104a]/95 p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-b border-white/15 pb-3 text-xs">
-          <span className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wider text-[#FFD6B8]">
-            <Calendar className="h-3.5 w-3.5 text-[#FF2E88]" aria-hidden="true" />
-            <span>{eventInfo.dateLabel}</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5 font-semibold text-white/85">
-            <MapPin className="h-3.5 w-3.5 text-[#FF8B9A]" aria-hidden="true" />
-            <span>{eventInfo.venue}</span>
-          </span>
+      {left?.isLive ? (
+        <p className="gamathon-climate flex items-center justify-center gap-3 py-6 text-2xl uppercase sm:text-3xl">
+          <span className="h-3 w-3 rounded-full bg-[#34d399] motion-safe:animate-pulse" />
+          Gamathon 4.0 is live
+        </p>
+      ) : (
+        <div className="grid grid-cols-4 divide-x divide-white/20">
+          {units.map((unit) => (
+            <div
+              key={unit.label}
+              className="flex flex-col items-center gap-1 py-4 sm:flex-row sm:items-baseline sm:justify-center sm:gap-3 sm:py-5"
+            >
+              <span className="gamathon-climate text-2xl leading-none tabular-data sm:text-4xl lg:text-5xl">
+                {unit.value}
+              </span>
+              <span className="text-xs font-semibold text-[#ffc2a9] sm:text-sm">
+                {unit.label}
+              </span>
+            </div>
+          ))}
         </div>
-
-        {left?.isLive ? (
-          <div className="pt-4 pb-1 flex items-center justify-center gap-2.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#34d399] animate-pulse" />
-            <span className="gamathon-climate uppercase text-xl sm:text-2xl text-white tracking-wide">
-              Gamathon 4.0 Is Live!
-            </span>
-          </div>
-        ) : (
-          <div className="mt-4 grid grid-cols-4 gap-2.5 sm:gap-3">
-            {units.map((unit) => (
-              <div
-                key={unit.label}
-                className="flex flex-col items-center justify-center rounded-xl border border-white/15 bg-[#24196b]/85 px-2 py-3 text-center"
-              >
-                <span className="gamathon-climate text-2xl sm:text-3xl md:text-4xl leading-none text-white tabular-data">
-                  {unit.value}
-                </span>
-                <span className="mt-1.5 font-mono text-[10px] sm:text-[11px] font-semibold uppercase tracking-widest text-[#FFC2A9]">
-                  {unit.label}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
-
-        <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-white/12 pt-3">
-          <span className="inline-flex items-center gap-1.5 font-mono text-[10px] sm:text-[11px] font-semibold uppercase tracking-widest text-[#FFC2A9]">
-            <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-            Last date to register
-          </span>
-          <span className="rounded-full bg-[#FF2E88] px-3 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider text-white">
-            {eventInfo.registrationDeadlineLabel}
-          </span>
-        </div>
-      </div>
+      )}
     </div>
   );
 }

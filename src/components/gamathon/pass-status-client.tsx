@@ -18,7 +18,6 @@ import {
   MapPin,
   Printer,
   RefreshCw,
-  Search,
   Ticket,
   X,
   XCircle,
@@ -211,7 +210,7 @@ function StatusStepper({
               )}
             </span>
             <span
-              className={`mt-2 font-mono text-[10px] font-bold uppercase tracking-wider sm:text-[11px] ${step.state === "upcoming" ? "text-white/45" : "text-white/85"
+              className={`mt-2 text-xs font-bold sm:text-[11px] ${step.state === "upcoming" ? "text-white/45" : "text-white/85"
                 }`}
             >
               {step.label}
@@ -253,17 +252,14 @@ function TicketSkeleton() {
 
 const HOW_IT_WORKS = [
   {
-    n: "01",
     title: "Enter your serial",
     body: "Find the GM26 code on your registration slip or confirmation email and drop it in above.",
   },
   {
-    n: "02",
     title: "We verify payment",
     body: "Our treasury checks your screenshot. You'll get an email the moment your slot clears.",
   },
   {
-    n: "03",
     title: "Unlock the extras",
     body: "Verified players print their pass, unlock the photo frame, and the most-liked post gets free games all day.",
   },
@@ -271,65 +267,41 @@ const HOW_IT_WORKS = [
 
 function HowItWorks() {
   return (
-    <section aria-labelledby="how-it-works-heading">
-      <h2
-        id="how-it-works-heading"
-        className="gamathon-climate text-2xl uppercase leading-none text-white sm:text-3xl"
-      >
+    <section aria-labelledby="how-it-works-heading" className="ochi-px ochi-py relative z-10 -mt-5 rounded-t-[20px] bg-gradient-to-br from-[#ffc2a9] via-[#ff8fae] to-[#ff5599] text-[#160f45]">
+      <h2 id="how-it-works-heading" className="text-3xl font-extrabold tracking-tight sm:text-5xl">
         How it works
       </h2>
-      <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-3">
-        {HOW_IT_WORKS.map((s) => (
-          <article
-            key={s.n}
-            className="rounded-2xl border border-white/20 bg-[#18104a]/90 p-6 transition-all hover:-translate-y-1 hover:border-[#FF2E88]"
-          >
-            <span className="gamathon-climate text-4xl leading-none text-[#FF2E88]">
-              {s.n}
-            </span>
-            <h3 className="mt-4 text-base font-extrabold text-white">
-              {s.title}
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-white/75">
-              {s.body}
-            </p>
-          </article>
+      <ol className="mt-10 grid border-t border-[#160f45]/30 md:grid-cols-3">
+        {HOW_IT_WORKS.map((step, i) => (
+          <li key={step.title} className="border-b border-[#160f45]/30 py-6 md:border-b-0 md:border-l md:px-6 md:first:border-l-0 md:first:pl-0">
+            <span className="gamathon-climate text-5xl">{i + 1}</span>
+            <h3 className="mt-4 text-lg font-extrabold">{step.title}</h3>
+            <p className="mt-2 max-w-sm text-sm font-medium leading-relaxed">{step.body}</p>
+          </li>
         ))}
-      </div>
+      </ol>
     </section>
   );
 }
 
 function LockedTeaser() {
   return (
-    <section className="relative mt-8 overflow-hidden rounded-2xl border border-dashed border-[#FFC2A9]/40 bg-gradient-to-r from-[#312188] via-[#4633B0]/80 to-[#24196b] p-6 sm:p-8">
-      <div className="flex flex-col items-center justify-between gap-6 md:flex-row">
-        <div className="max-w-xl">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FFC2A9]/40 bg-[#18104a]/80 px-3.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-[#FFC2A9]">
-            <Lock className="h-3.5 w-3.5 text-[#FF2E88]" aria-hidden="true" />
-            Locked until verified
-          </span>
-          <h3 className="gamathon-climate mt-3 text-2xl uppercase leading-tight text-white sm:text-3xl">
-            Player Photo Frame &amp; Free Games All Day
-          </h3>
-          <p className="mt-3 text-sm leading-relaxed text-white/80">
-            Once our core team verifies your payment screenshot, come back here
-            to drop your photo into the official{" "}
-            <strong className="text-white">Gamathon 4.0 frame</strong>. Post it
-            on LinkedIn or a public Instagram account — the post with the most
-            likes gets{" "}
-            <strong className="text-[#34d399]">free games all day!</strong>
-          </p>
-        </div>
-        <Image
-          src="/gamathon/dual-controllers.png"
-          alt=""
-          aria-hidden="true"
-          width={320}
-          height={162}
-          className="h-28 w-auto object-contain opacity-70 grayscale-[0.35] drop-shadow-[0_14px_24px_rgba(0,0,0,0.45)] sm:h-36"
-        />
+    <section className="mt-12 flex flex-col items-center justify-between gap-8 border-t border-white/20 pt-10 md:flex-row">
+      <div className="max-w-2xl">
+        <h3 className="gamathon-climate text-2xl uppercase leading-tight sm:text-4xl">
+          Player photo frame &amp; free games all day
+        </h3>
+        <p className="mt-4 flex items-center gap-2 text-sm font-bold text-[#ffc2a9]">
+          <Lock className="h-4 w-4" aria-hidden="true" />
+          Unlocks when your payment is verified
+        </p>
+        <p className="mt-2 text-sm leading-relaxed text-white/80 sm:text-base">
+          Come back here to drop your photo into the official Gamathon 4.0 frame.
+          Post it on LinkedIn or a public Instagram account. The post with the
+          most likes gets free games all day.
+        </p>
       </div>
+      <Image src="/gamathon/dual-controllers.png" alt="" width={720} height={365} className="h-auto w-64 opacity-80 sm:w-80" />
     </section>
   );
 }
@@ -337,7 +309,7 @@ function LockedTeaser() {
 export function PassStatusFallback() {
   return (
     <main className="flex-1 py-24 text-center">
-      <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-[#18104a] px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider text-[#FFC2A9]">
+      <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-[#18104a] px-4 py-2 text-xs font-bold text-[#FFC2A9]">
         <span className="h-2 w-2 animate-pulse rounded-full bg-[#FF2E88]" />
         Loading pass tracker
       </span>
@@ -450,227 +422,98 @@ export function PassStatusClient({
   const StatusIcon = meta?.Icon;
 
   return (
-    <main className="flex-1">
-      {/* Hero — same cosmic-indigo stage as the Gamathon hub */}
+    <main className="flex flex-1 flex-col">
       <section className="relative overflow-hidden">
-        <Image
-          src="/gamathon/shard-left.png"
-          alt=""
-          width={140}
-          height={140}
-          aria-hidden="true"
-          className="pointer-events-none absolute left-[56%] top-8 hidden h-auto w-20 rotate-12 opacity-95 md:block lg:w-24"
-        />
-        <Image
-          src="/gamathon/shard-left.png"
-          alt=""
-          width={90}
-          height={90}
-          aria-hidden="true"
-          className="pointer-events-none absolute -left-4 bottom-10 hidden h-auto w-14 opacity-90 sm:block"
-        />
-        <Image
-          src="/gamathon/shard-right.png"
-          alt=""
-          width={140}
-          height={140}
-          aria-hidden="true"
-          className="pointer-events-none absolute bottom-6 right-6 hidden h-auto w-20 opacity-95 md:block lg:w-24"
-        />
-        <span
-          aria-hidden="true"
-          className="absolute left-12 top-14 hidden h-2.5 w-2.5 rounded-full bg-white sm:block"
-        />
-        <span
-          aria-hidden="true"
-          className="absolute right-14 top-20 hidden h-2 w-2 rounded-full bg-white sm:block"
-        />
-        <span
-          aria-hidden="true"
-          className="absolute bottom-12 left-[68%] hidden h-2 w-2 rounded-full bg-white sm:block"
-        />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+          <Image src="/gamathon/shard-right.png" alt="" width={90} height={66} className="gm-float absolute right-[4%] top-24 w-10 sm:w-14" />
+          <span className="absolute left-[58%] top-28 hidden h-1.5 w-1.5 bg-white sm:block" />
+          <span className="absolute bottom-16 right-[34%] hidden h-1.5 w-1.5 bg-white sm:block" />
+        </div>
 
-        <div
-          className={`relative z-10 mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:px-10 ${compact
-              ? "py-10 sm:py-12 lg:py-14"
-              : "py-12 sm:py-16 lg:py-20"
-            }`}
-        >
-          <div className="lg:col-span-7">
-            <p className="mb-2 text-sm font-semibold italic tracking-wide text-[#FFD6B8] sm:text-base">
-              ACM UET NC Presents
-            </p>
+        <div className="ochi-px flex min-h-16 items-center justify-between gap-4 border-b border-white/20 py-3 text-xs font-semibold sm:text-sm">
+          <Link href="/gamathon" className="inline-flex items-center gap-2 transition-colors hover:text-[#ffc2a9]">
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            All games
+          </Link>
+          <p className="text-right text-white/80">
+            {eventInfo.shortDateLabel}
+            <span className="hidden sm:inline">, {eventInfo.shortVenue || eventInfo.venue}</span>
+          </p>
+        </div>
 
-            <div className="relative inline-block">
-              <h1
-                aria-live="polite"
-                className={`gamathon-climate gamathon-sunset-text uppercase tracking-tight ${compact
-                    ? "text-[44px] leading-[42px] sm:text-[60px] sm:leading-[56px] xl:text-[72px] xl:leading-[66px]"
-                    : "text-[56px] leading-[52px] sm:text-[84px] sm:leading-[76px] xl:text-[104px] xl:leading-[94px]"
-                  }`}
-              >
-                <span className="block">{headline[0]}</span>
-                <span className="block">{headline[1]}</span>
-              </h1>
-
-              <div
-                aria-hidden="true"
-                className={`absolute hidden rotate-[-8deg] items-center justify-center drop-shadow-[0_12px_20px_rgba(0,0,0,0.45)] sm:flex ${compact
-                    ? "-right-[88px] -top-5 h-24 w-24"
-                    : "-right-[100px] -top-4 h-28 w-28 md:-right-[120px] md:h-32 md:w-32"
-                  }`}
-              >
-                <Image
-                  src="/gamathon/sticker-burst.png"
-                  alt=""
-                  fill
-                  sizes="128px"
-                  className="object-contain"
-                />
-                <span className="gamathon-script relative z-10 -mt-1 text-center text-base leading-tight text-[#24196b] md:text-xl">
-                  Gamathon
-                  <br />
-                  4.0
-                </span>
-              </div>
-            </div>
-
-            <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/80 sm:text-base">
+        <div className={`ochi-px grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)] ${compact ? "py-10" : "py-12 lg:py-16"}`}>
+          <div className="@container">
+            <h1 aria-live="polite" className="gamathon-climate gamathon-sunset-text pb-2 text-[10.5cqw] uppercase leading-[1.1]">
+              {headline.join(" ")}
+            </h1>
+            <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/85 sm:text-lg">
               {meta
                 ? meta.heroLine
-                : "Enter your pass serial to see if your payment is verified, print your event pass, and unlock your Verified Player Frame."}
+                : "Enter your pass serial to check your payment, print your pass and unlock your player photo frame."}
             </p>
 
-            {/* Lookup card — same gradient-bordered shell as the hub countdown */}
-            <form
-              onSubmit={handleSubmit}
-              aria-label="Look up a pass"
-              className="gamathon-pill-border mt-7 max-w-xl"
-            >
-              <div className="rounded-[10px] bg-[#18104a]/95 p-4 sm:p-5">
-                <label
-                  htmlFor="pass-code"
-                  className="flex items-center gap-1.5 border-b border-white/15 pb-3 text-xs font-bold uppercase tracking-wider text-[#FFD6B8]"
+            <form onSubmit={handleSubmit} aria-label="Look up a pass" className="mt-8 max-w-2xl">
+              <label htmlFor="pass-code" className="text-sm font-bold text-[#ffc2a9]">
+                Pass serial
+              </label>
+              <div className="mt-2 flex flex-col gap-3 sm:flex-row">
+                <input
+                  id="pass-code"
+                  type="text"
+                  value={codeInput}
+                  onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
+                  placeholder="GM26-A1B2C3"
+                  autoComplete="off"
+                  spellCheck={false}
+                  className="h-14 min-w-0 flex-1 rounded-full border border-white/30 bg-[#160f45]/80 px-6 font-mono text-base font-bold uppercase tracking-wider outline-none transition-colors placeholder:font-normal placeholder:text-white/40 focus:border-[#ffc2a9]"
+                />
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="inline-flex h-14 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#ff2e88] px-8 text-sm font-bold transition-colors hover:bg-[#ff4997] disabled:cursor-wait disabled:opacity-70"
                 >
-                  <Ticket
-                    className="h-3.5 w-3.5 text-[#FF2E88]"
-                    aria-hidden="true"
-                  />
-                  Pass serial
-                </label>
-
-                <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
-                  <div className="relative flex-1">
-                    <Search
-                      className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#FF8B9A]"
-                      aria-hidden="true"
-                    />
-                    <input
-                      id="pass-code"
-                      type="text"
-                      value={codeInput}
-                      onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
-                      placeholder="GM26-A1B2C3"
-                      autoComplete="off"
-                      spellCheck={false}
-                      className="h-12 w-full rounded-full border border-white/15 bg-[#24196b]/85 pl-11 pr-5 font-mono text-sm font-bold uppercase tracking-wider text-white outline-none transition-colors placeholder:font-normal placeholder:text-white/40 focus:border-[#FF2E88]"
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="inline-flex h-12 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#FF2E88] px-7 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#ff4997] disabled:cursor-wait disabled:opacity-70"
-                  >
-                    {loading ? (
-                      <>
-                        <Loader2
-                          className="h-4 w-4 animate-spin"
-                          aria-hidden="true"
-                        />
-                        <span>Checking</span>
-                      </>
-                    ) : (
-                      <>
-                        <span>Check Status</span>
-                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </>
-                    )}
-                  </button>
-                </div>
-
-                <p className="mt-3 text-xs text-white/65">
-                  On your registration slip or confirmation email, e.g.{" "}
-                  <span className="font-mono text-[#FFC2A9]">GM26-A1B2C3</span>
-                </p>
-
-                {errorMsg && (
-                  <div
-                    role="alert"
-                    className="mt-4 flex items-start gap-2.5 rounded-xl border border-[var(--error-border)] bg-[var(--error-bg)] px-4 py-3 text-sm text-[var(--error-ink)]"
-                  >
-                    <AlertCircle
-                      className="mt-0.5 h-4 w-4 shrink-0"
-                      aria-hidden="true"
-                    />
-                    <span>{errorMsg}</span>
-                  </div>
-                )}
+                  {loading ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      Checking
+                    </>
+                  ) : (
+                    <>
+                      Check status
+                      <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                    </>
+                  )}
+                </button>
               </div>
+              <p className="mt-3 text-xs text-white/70">
+                You&apos;ll find it on your registration slip or confirmation email.
+              </p>
+              {errorMsg && (
+                <div role="alert" className="mt-4 flex items-start gap-2.5 rounded-xl border border-[var(--error-border)] bg-[var(--error-bg)] px-4 py-3 text-sm text-[var(--error-ink)]">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{errorMsg}</span>
+                </div>
+              )}
             </form>
           </div>
 
-          <div className="relative hidden items-center justify-center lg:col-span-5 lg:flex">
-            <div
-              aria-hidden="true"
-              className={`absolute rounded-full bg-[#FF2E88]/30 blur-3xl ${compact ? "h-56 w-56" : "h-72 w-72"
-                }`}
-            />
-            <Image
-              src="/gamathon/controller-blue.png"
-              alt=""
-              aria-hidden="true"
-              width={600}
-              height={482}
-              priority
-              className={`relative z-10 h-auto w-full -rotate-6 object-contain drop-shadow-[0_24px_38px_rgba(12,6,48,0.65)] ${compact ? "max-w-[300px]" : "max-w-[430px]"
-                }`}
-            />
-          </div>
-        </div>
-
-        {/* Light-gray ribbon, matching the hub hero strip */}
-        <div className="border-t border-white/40 bg-[#E9E9EE] text-[#24196b]">
-          <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-4 sm:flex-row sm:px-6 sm:py-5 lg:px-10">
-            <div className="flex items-center gap-4">
-              <Link
-                href="/gamathon"
-                className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#24196b] px-4 py-1.5 text-xs font-extrabold uppercase tracking-wider text-[#24196b] transition-colors hover:bg-[#24196b] hover:text-white"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                Gamathon Arena
-              </Link>
-              <span className="hidden text-xs font-bold uppercase tracking-wider text-[#24196b]/85 md:inline">
-                {eventInfo.shortDateLabel} ·{" "}
-                {eventInfo.venue}
-              </span>
-            </div>
-
-            <Link
-              href="/gamathon#brackets"
-              className="gamathon-climate text-lg uppercase text-[#24196b] underline decoration-[3px] underline-offset-4 transition-colors hover:text-[#FF2E88] sm:text-2xl"
-            >
-              REGISTER HERE
-            </Link>
-          </div>
+          <Image
+            src="/gamathon/controller-blue.png"
+            alt=""
+            width={600}
+            height={482}
+            priority
+            className="mx-auto hidden h-auto w-full -rotate-6 drop-shadow-[0_24px_38px_rgba(12,6,48,0.65)] lg:block"
+          />
         </div>
       </section>
 
-      {/* Result / empty state */}
-      <div className="mx-auto w-full max-w-6xl px-4 pb-20 pt-10 sm:px-6 sm:pt-14 lg:px-10">
+      {!loading && !result ? (
+        <HowItWorks />
+      ) : (
+      <div className="ochi-px relative z-10 flex-1 rounded-t-[20px] bg-[#160f45] pb-20 pt-10 sm:pt-14">
+        <div className="mx-auto w-full max-w-6xl">
         {loading && !result && <TicketSkeleton />}
-
-        {!loading && !result && <HowItWorks />}
 
         {result && meta && passImageOpts && StatusIcon && (
           <>
@@ -698,7 +541,7 @@ export function PassStatusClient({
                       />
                       <div>
                         <p
-                          className="font-mono text-xs font-bold uppercase tracking-widest"
+                          className="text-xs font-bold"
                           style={{ color: meta.color }}
                         >
                           {meta.label}
@@ -742,7 +585,7 @@ export function PassStatusClient({
                       </span>
                       <div className="absolute inset-x-6 bottom-4 sm:inset-x-8">
                         {result.trackLabel && (
-                          <p className="text-xs font-semibold uppercase tracking-wider text-[#FFC2A9]">
+                          <p className="text-xs font-semibold text-[#FFC2A9]">
                             {result.trackLabel}
                           </p>
                         )}
@@ -757,7 +600,7 @@ export function PassStatusClient({
 
                       <dl className="grid grid-cols-2 gap-x-4 gap-y-5 border-t border-white/10 pt-6 text-sm sm:grid-cols-3">
                         <div>
-                          <dt className="font-mono text-[10px] uppercase tracking-wider text-white/55">
+                          <dt className="text-xs text-white/55">
                             Participant
                           </dt>
                           <dd className="mt-1 font-bold text-white">
@@ -765,7 +608,7 @@ export function PassStatusClient({
                           </dd>
                         </div>
                         <div>
-                          <dt className="font-mono text-[10px] uppercase tracking-wider text-white/55">
+                          <dt className="text-xs text-white/55">
                             University
                           </dt>
                           <dd className="mt-1 font-bold text-white">
@@ -774,7 +617,7 @@ export function PassStatusClient({
                         </div>
                         {result.teamName && (
                           <div>
-                            <dt className="font-mono text-[10px] uppercase tracking-wider text-white/55">
+                            <dt className="text-xs text-white/55">
                               Squad / Team
                             </dt>
                             <dd className="mt-1 font-bold text-white">
@@ -784,7 +627,7 @@ export function PassStatusClient({
                         )}
                         {result.gameTag && (
                           <div>
-                            <dt className="font-mono text-[10px] uppercase tracking-wider text-white/55">
+                            <dt className="text-xs text-white/55">
                               Game Tag / UID
                             </dt>
                             <dd className="mt-1 break-all font-mono font-bold text-white">
@@ -813,7 +656,7 @@ export function PassStatusClient({
 
                       {result.adminNotes && (
                         <div className="rounded-xl border border-red-400/35 bg-red-500/10 p-3.5 text-xs text-red-100">
-                          <span className="block font-mono text-[10px] uppercase tracking-wider text-red-300">
+                          <span className="block text-xs text-red-300">
                             Note from the Chapter Team
                           </span>
                           <p className="mt-1 leading-relaxed">
@@ -827,7 +670,7 @@ export function PassStatusClient({
                   {/* Tear-off stub */}
                   <aside className="flex flex-col justify-between gap-7 border-t-2 border-dashed border-white/25 bg-[#120b38]/75 px-6 py-6 sm:px-8 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:border-l-2 lg:border-t-0 lg:px-6">
                     <div className="space-y-5">
-                      <p className="flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-widest text-[#FFC2A9]">
+                      <p className="flex items-center gap-1.5 text-xs font-bold text-[#FFC2A9]">
                         <Ticket
                           className="h-3.5 w-3.5 text-[#FF2E88]"
                           aria-hidden="true"
@@ -836,7 +679,7 @@ export function PassStatusClient({
                       </p>
 
                       <div>
-                        <p className="font-mono text-[10px] uppercase tracking-wider text-white/55">
+                        <p className="text-xs text-white/55">
                           Pass serial
                         </p>
                         <p className="mt-1 break-all font-mono text-2xl font-extrabold tracking-wider text-white">
@@ -848,7 +691,7 @@ export function PassStatusClient({
 
                       <dl className="grid grid-cols-2 gap-4 border-t border-white/10 pt-5 lg:grid-cols-1">
                         <div>
-                          <dt className="font-mono text-[10px] uppercase tracking-wider text-white/55">
+                          <dt className="text-xs text-white/55">
                             Entry fee
                           </dt>
                           <dd className="gamathon-climate mt-1 text-xl text-[#FFD6B8]">
@@ -856,7 +699,7 @@ export function PassStatusClient({
                           </dd>
                         </div>
                         <div>
-                          <dt className="font-mono text-[10px] uppercase tracking-wider text-white/55">
+                          <dt className="text-xs text-white/55">
                             Registered
                           </dt>
                           <dd className="mt-1 font-mono text-sm font-bold text-white">
@@ -867,7 +710,7 @@ export function PassStatusClient({
                     </div>
 
                     <div
-                      className="gamathon-climate -rotate-6 self-start rounded-lg border-2 px-4 py-1.5 text-lg uppercase tracking-wider"
+                      className="gamathon-climate -rotate-6 self-start rounded-lg border-2 px-4 py-1.5 text-lg"
                       style={{ color: meta.color, borderColor: meta.color }}
                     >
                       {meta.stamp}
@@ -875,12 +718,12 @@ export function PassStatusClient({
                   </aside>
 
                   {/* Actions strip, same light ribbon as the hub */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/40 bg-[#E9E9EE] px-6 py-4 text-[#24196b] sm:px-8 lg:col-start-1 lg:row-start-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/40 bg-[#edebf4] px-6 py-4 text-[#24196b] sm:px-8 lg:col-start-1 lg:row-start-3">
                     <div className="flex flex-wrap gap-3">
                       <button
                         type="button"
                         onClick={() => void printPassImage(passImageOpts)}
-                        className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-[#FF2E88] px-5 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#ff4997]"
+                        className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-[#FF2E88] px-5 text-xs font-bold text-white transition-colors hover:bg-[#ff4997]"
                       >
                         <Printer className="h-4 w-4" aria-hidden="true" />
                         Print Pass Slip
@@ -888,16 +731,16 @@ export function PassStatusClient({
                       <button
                         type="button"
                         onClick={() => void downloadPassImage(passImageOpts)}
-                        className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border-2 border-[#24196b] px-5 text-xs font-extrabold uppercase tracking-wider text-[#24196b] transition-colors hover:bg-[#24196b] hover:text-white"
+                        className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border-2 border-[#24196b] px-5 text-xs font-extrabold text-[#24196b] transition-colors hover:bg-[#24196b] hover:text-white"
                       >
                         <Download className="h-4 w-4" aria-hidden="true" />
                         Download PNG
                       </button>
                     </div>
                     <p className="hidden text-base font-extrabold sm:block">
-                      Fun Mode,{" "}
+                      Party Hard,{" "}
                       <span className="font-semibold italic text-[#24196b]/80">
-                        All Day!
+                        Game Harder!
                       </span>
                     </p>
                   </div>
@@ -922,7 +765,9 @@ export function PassStatusClient({
             )}
           </>
         )}
+        </div>
       </div>
+      )}
     </main>
   );
 }

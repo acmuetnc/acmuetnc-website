@@ -9,10 +9,12 @@ export function CopyLinkButton({
   path,
   label = "Copy Form Link",
   variant = "ochi",
+  iconOnly = false,
 }: {
   path: string;
   label?: string;
   variant?: "ochi" | "arena";
+  iconOnly?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
 
@@ -30,6 +32,24 @@ export function CopyLinkButton({
       // Ignore clipboard failures in restricted environments
     }
   };
+
+  if (variant === "arena" && iconOnly) {
+    return (
+      <button
+        type="button"
+        onClick={handleCopy}
+        aria-label={copied ? "Link copied" : label}
+        title={copied ? "Link copied" : "Copy link"}
+        className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/25 transition-colors hover:border-[#ffc2a9] hover:text-[#ffc2a9]"
+      >
+        {copied ? (
+          <Check className="h-4 w-4 text-[var(--free-ink)]" aria-hidden="true" />
+        ) : (
+          <Link2 className="h-4 w-4" aria-hidden="true" />
+        )}
+      </button>
+    );
+  }
 
   if (variant === "arena") {
     return (

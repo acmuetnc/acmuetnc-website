@@ -54,8 +54,7 @@ const SENTENCE =
 const UNDERLINE =
   "w-full min-w-0 bg-transparent border-b border-white/30 py-2 text-base sm:text-lg text-white placeholder:text-white/40 outline-none transition-colors focus:border-[#FF2E88] focus:shadow-[0_1px_0_0_#FF2E88]";
 
-const LEGEND =
-  "text-xs font-medium uppercase tracking-widest text-[#d4cdf4]";
+const LEGEND = "text-sm font-semibold text-[#ffc2a9]";
 
 function sanitizeNumericUidInput(raw: string): string {
   const match = raw.match(/\d{8,12}/);
@@ -126,7 +125,7 @@ function SectionHead({
   return (
     <div className="flex items-end justify-between gap-4 border-b border-white/20 pb-4">
       <div className="flex min-w-0 items-baseline gap-3">
-        <span className="font-mono text-xs font-bold tabular-data text-[#FF2E88]">
+        <span className="gamathon-climate text-3xl leading-none text-[#ff2e88] tabular-data sm:text-4xl">
           {step}
         </span>
         <h3 className="gamathon-climate min-w-0 text-xl uppercase leading-none text-white sm:text-2xl">
@@ -237,7 +236,7 @@ export function GamathonRegistrationForm({
           {eventInfo.whatsappGroupUrl && (
             <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-[#25D366]/40 bg-[#25D366]/10 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
-                <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#34d399]">
+                <p className="text-xs font-bold text-[#34d399]">
                   Official Participants Group
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-white/85">
@@ -249,7 +248,7 @@ export function GamathonRegistrationForm({
                 href={eventInfo.whatsappGroupUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#25D366] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-[#081c10] transition-opacity hover:opacity-90"
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#25D366] px-4 py-2 text-xs font-extrabold text-[#081c10] transition-opacity hover:opacity-90"
               >
                 <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Join WhatsApp</span>
@@ -292,7 +291,7 @@ export function GamathonRegistrationForm({
         </div>
 
         {/* Perforated issued ticket */}
-        <div className="w-full overflow-hidden rounded-[20px] border border-white/25 bg-[#1a114d] shadow-2xl">
+        <div className="w-full overflow-hidden rounded-[20px] bg-[#2b1d7a]">
           <div className="relative h-36 w-full overflow-hidden bg-black">
             <Image
               src={event.image}
@@ -321,7 +320,7 @@ export function GamathonRegistrationForm({
           <div className="space-y-3 p-5 text-xs">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <span className="block text-[10px] uppercase tracking-wider text-white/55">
+                <span className="block text-xs text-white/55">
                   Participant
                 </span>
                 <span className="mt-0.5 block truncate font-bold text-white">
@@ -329,7 +328,7 @@ export function GamathonRegistrationForm({
                 </span>
               </div>
               <div>
-                <span className="block text-[10px] uppercase tracking-wider text-white/55">
+                <span className="block text-xs text-white/55">
                   University
                 </span>
                 <span className="mt-0.5 block truncate font-bold text-white">
@@ -339,7 +338,7 @@ export function GamathonRegistrationForm({
             </div>
             {issuedPass.teamName && (
               <div>
-                <span className="block text-[10px] uppercase tracking-wider text-white/55">
+                <span className="block text-xs text-white/55">
                   Squad / Team
                 </span>
                 <span className="mt-0.5 block font-bold text-white">
@@ -358,18 +357,18 @@ export function GamathonRegistrationForm({
           <div className="relative flex items-center px-5">
             <span
               aria-hidden="true"
-              className="-ml-8 h-5 w-5 shrink-0 rounded-full bg-[#120b38]"
+              className="-ml-8 h-5 w-5 shrink-0 rounded-full bg-[#160f45]"
             />
             <div className="mx-2 flex-1 border-t border-dashed border-white/25" />
             <span
               aria-hidden="true"
-              className="-mr-8 h-5 w-5 shrink-0 rounded-full bg-[#120b38]"
+              className="-mr-8 h-5 w-5 shrink-0 rounded-full bg-[#160f45]"
             />
           </div>
 
           <div className="flex items-center justify-between px-5 py-4 font-mono tabular-data">
             <div>
-              <span className="block text-[10px] uppercase tracking-wider text-white/50">
+              <span className="block text-xs text-white/50">
                 Pass Serial
               </span>
               <span className="text-base font-bold text-[#FF2E88]">
@@ -377,7 +376,7 @@ export function GamathonRegistrationForm({
               </span>
             </div>
             <div className="text-right">
-              <span className="block text-[10px] uppercase tracking-wider text-white/50">
+              <span className="block text-xs text-white/50">
                 Entry Fee
               </span>
               <span className="text-sm font-bold text-white">
@@ -401,9 +400,9 @@ export function GamathonRegistrationForm({
     event.requiresGameTag && event.gameTagNumericOnly
   );
   const tagLabel = event.gameTagLabel || "In-Game ID";
-  const playerStep = "01";
-  const rosterStep = isTeamEvent ? "02" : null;
-  const paymentStep = isTeamEvent ? "03" : "02";
+  const playerStep = "1";
+  const rosterStep = isTeamEvent ? "2" : null;
+  const paymentStep = isTeamEvent ? "3" : "2";
 
   return (
     <div
@@ -436,7 +435,7 @@ export function GamathonRegistrationForm({
                   return (
                     <label
                       key={track.id}
-                      className={`inline-flex cursor-pointer items-center gap-2.5 rounded-full border px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#FFD6B8] ${selected
+                      className={`inline-flex cursor-pointer items-center gap-2.5 rounded-full border px-4 py-2 text-xs font-bold transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#FFD6B8] ${selected
                         ? "border-[#FF2E88] bg-[#FF2E88] text-white"
                         : "border-white/30 text-white/80 hover:border-white hover:text-white"
                         }`}
@@ -471,7 +470,7 @@ export function GamathonRegistrationForm({
                 event.teamMode === "solo" ? "Player Details" : "Captain / IGL Details"
               }
               aside={
-                <span className="hidden font-mono text-[11px] uppercase tracking-wider text-[#FFD6B8] sm:inline">
+                <span className="hidden text-xs text-[#FFD6B8] sm:inline">
                   {event.interUniversity
                     ? "All Universities Open"
                     : "UET New Campus Only"}
@@ -498,7 +497,7 @@ export function GamathonRegistrationForm({
                     title={UET_NEW_CAMPUS_LABEL}
                   >
                     <span className="truncate">UET New Campus (KSK)</span>
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/20 bg-white/[0.06] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-white/75">
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/20 bg-white/[0.06] px-2 py-0.5 text-xs font-bold text-white/75">
                       <Lock className="h-2.5 w-2.5" aria-hidden="true" />
                       Only
                     </span>
@@ -679,15 +678,11 @@ export function GamathonRegistrationForm({
                   {/* QR standee */}
                   <div className="mx-auto w-full max-w-[400px] lg:sticky lg:top-6">
                     <div
-                      className="rounded-[28px] p-[2px] shadow-[0_24px_60px_-24px_rgba(0,0,0,0.7)]"
-                      style={{
-                        background:
-                          "linear-gradient(135deg, #ffc2a9 0%, #ff2e88 55%, #7938b9 100%)",
-                      }}
+                      className="rounded-[20px]"
                     >
-                      <div className="rounded-[26px] bg-white p-4 text-[#111111] sm:p-5">
+                      <div className="rounded-[20px] bg-white p-4 text-[#111111] sm:p-5">
                         <div className="mb-3 flex items-center justify-between gap-3">
-                          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#111111]/60">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#111111]/60">
                             <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
                             Scan to pay
                           </span>
@@ -710,7 +705,7 @@ export function GamathonRegistrationForm({
 
                         <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-[#24196b]/[0.06] px-3.5 py-2.5">
                           <div className="min-w-0">
-                            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#111111]/50">
+                            <p className="text-xs font-semibold text-[#111111]/50">
                               Account number
                             </p>
                             <p className="truncate font-mono text-sm font-bold tabular-data text-[#111111]">
@@ -741,14 +736,7 @@ export function GamathonRegistrationForm({
 
                   <div className="space-y-7">
                     {/* Amount due */}
-                    <div
-                      className="overflow-hidden rounded-2xl border p-4 sm:p-5"
-                      style={{
-                        borderColor: "rgba(255,46,136,0.4)",
-                        background:
-                          "linear-gradient(135deg, rgba(255,46,136,0.18), rgba(121,56,185,0.12) 60%, transparent)",
-                      }}
-                    >
+                    <div className="rounded-[20px] bg-[#2b1d7a] p-5 sm:p-6">
                       <div className="flex items-start justify-between gap-4">
                         <div className="min-w-0">
                           <p className={LEGEND}>Amount due</p>
@@ -935,17 +923,17 @@ export function GamathonRegistrationForm({
           {/* Submit row */}
           <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/20 pt-6">
             {registrationClosed ? (
-              <p className="font-mono text-[11px] uppercase tracking-wider text-white/60">
+              <p className="text-xs text-white/60">
                 Registration will open once bracket details are announced.
               </p>
             ) : (
               <div className="flex flex-col gap-2">
-                <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[#FF2E88]/45 bg-[#FF2E88]/15 px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-[#FFC2A9]">
-                  <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-                  Last date to register · {eventInfo.registrationDeadlineLabel}
+                <span className="inline-flex items-center gap-2 text-sm font-bold text-[#ffc2a9]">
+                  <Calendar className="h-4 w-4" aria-hidden="true" />
+                  Registration closes {eventInfo.registrationDeadlineLabel}
                 </span>
-                <p className="font-mono text-[11px] uppercase tracking-wider text-white/60">
-                  Instant Event Pass issued on submission
+                <p className="text-xs text-white/60">
+                  Your event pass is issued as soon as you submit
                 </p>
               </div>
             )}
@@ -981,12 +969,8 @@ export function GamathonRegistrationForm({
           <div className="sticky top-24">
             <div className="flex items-center justify-between gap-3 pb-3">
               <span className="flex items-center gap-2.5">
-                <span className="relative flex h-2.5 w-2.5" aria-hidden="true">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#FF2E88] opacity-60" />
-                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#FF2E88]" />
-                </span>
-                <span className="text-xs font-semibold uppercase tracking-wider text-white">
-                  Live pass
+                <span className="gamathon-climate text-lg uppercase text-white">
+                  Your pass
                 </span>
               </span>
               <span
@@ -1023,7 +1007,7 @@ export function GamathonRegistrationForm({
 
             <dl className="mt-4 text-xs">
               <div className="flex items-baseline justify-between gap-4 border-b border-white/15 py-3">
-                <dt className="shrink-0 text-[10px] uppercase tracking-wider text-white/50">
+                <dt className="shrink-0 text-xs text-white/50">
                   Pass holder
                 </dt>
                 <dd className="min-w-0 truncate text-right font-bold text-white">
@@ -1032,7 +1016,7 @@ export function GamathonRegistrationForm({
               </div>
               {event.teamMode !== "solo" && (
                 <div className="flex items-baseline justify-between gap-4 border-b border-white/15 py-3">
-                  <dt className="shrink-0 text-[10px] uppercase tracking-wider text-white/50">
+                  <dt className="shrink-0 text-xs text-white/50">
                     Squad / team
                   </dt>
                   <dd className="min-w-0 truncate text-right font-bold text-white">
@@ -1042,7 +1026,7 @@ export function GamathonRegistrationForm({
               )}
               {event.requiresGameTag && (
                 <div className="flex items-baseline justify-between gap-4 border-b border-white/15 py-3">
-                  <dt className="shrink-0 text-[10px] uppercase tracking-wider text-white/50">
+                  <dt className="shrink-0 text-xs text-white/50">
                     Gamer tag
                   </dt>
                   <dd className="min-w-0 truncate text-right font-mono font-semibold text-white/90">
@@ -1051,7 +1035,7 @@ export function GamathonRegistrationForm({
                 </div>
               )}
               <div className="flex items-baseline justify-between gap-4 border-b border-white/15 py-3">
-                <dt className="shrink-0 text-[10px] uppercase tracking-wider text-white/50">
+                <dt className="shrink-0 text-xs text-white/50">
                   Campus
                 </dt>
                 <dd className="min-w-0 truncate text-right font-semibold text-white/90">
@@ -1061,7 +1045,7 @@ export function GamathonRegistrationForm({
             </dl>
 
             <div className="mt-4 flex items-center justify-between gap-3 text-[11px]">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 px-3 py-1 font-medium uppercase tracking-wide text-white/85">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 px-3 py-1 font-medium text-white/85">
                 <span
                   aria-hidden="true"
                   className={`h-2 w-2 rounded-full ${isFree || isTbd || proofFile ? "bg-[#34d399]" : "bg-[#FF2E88]"

@@ -343,9 +343,28 @@ body::-webkit-scrollbar {
 .gamathon-grid-bg {
   background-color: #261b6f;
   background-image:
-    radial-gradient(circle at 75% 42%, rgba(255, 46, 136, 0.28), transparent 48%),
-    radial-gradient(circle at 18% 15%, rgba(121, 56, 185, 0.45), transparent 52%),
-    linear-gradient(158deg, #4633b0 0%, #2d207f 48%, #1d1554 100%);
+    linear-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+    linear-gradient(158deg, #4a37b8 0%, #31238a 45%, #1d1554 100%);
+  background-size: 88px 88px, 88px 88px, 100% 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gm-rise {
+    animation: gm-rise 0.9s cubic-bezier(0.19, 1, 0.22, 1) backwards;
+  }
+  .gm-float {
+    animation: gm-float 6s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes gm-rise {
+  from { opacity: 0; transform: translateY(48px); }
+}
+
+@keyframes gm-float {
+  from { translate: 0 -8px; }
+  to { translate: 0 10px; }
 }
 
 .gamathon-climate {

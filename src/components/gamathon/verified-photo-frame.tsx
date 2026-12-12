@@ -745,20 +745,7 @@ export function VerifiedPhotoFrame({
             className="overflow-hidden bg-[#18104a]"
             style={{ borderRadius: 24 }}
           >
-            {/* Header band: same indigo gradient + hardware as the hub banner */}
-            <div className="relative overflow-hidden border-b border-white/15 bg-gradient-to-r from-[#312188] via-[#4633B0] to-[#24196b] px-6 py-8 sm:px-10 sm:py-10">
-              <div
-                aria-hidden="true"
-                className="absolute -right-6 top-1/2 hidden h-64 w-64 -translate-y-1/2 rounded-full bg-[#FF2E88]/30 blur-3xl lg:block"
-              />
-              <NextImage
-                src="/gamathon/shard-left.png"
-                alt=""
-                aria-hidden="true"
-                width={90}
-                height={90}
-                className="pointer-events-none absolute left-[58%] top-4 hidden h-auto w-14 rotate-12 opacity-90 md:block"
-              />
+            <div className="relative overflow-hidden border-b border-white/20 bg-[#2b1d7a] px-6 py-8 sm:px-10 sm:py-10">
               <NextImage
                 src="/gamathon/hero-hardware.png"
                 alt=""
@@ -767,25 +754,14 @@ export function VerifiedPhotoFrame({
                 height={862}
                 className="pointer-events-none absolute -bottom-6 right-6 hidden h-auto w-56 drop-shadow-[0_18px_28px_rgba(12,6,48,0.6)] lg:block"
               />
-              <span
-                aria-hidden="true"
-                className="absolute right-[44%] top-8 hidden h-2 w-2 rounded-full bg-white md:block"
-              />
 
               <div className="relative z-10 max-w-2xl lg:max-w-xl">
-                <span className="inline-flex items-center gap-2 rounded-full border border-[#FFC2A9]/45 bg-[#18104a]/80 px-3.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-[#FFC2A9]">
-                  <Sparkles
-                    className="h-3.5 w-3.5 text-[#FF2E88]"
-                    aria-hidden="true"
-                  />
-                  Gamathon 4.0 · Share Frame
-                </span>
                 <h2
                   id="verified-frame-heading"
-                  className="gamathon-climate gamathon-sunset-text mt-4 text-[34px] uppercase leading-[34px] tracking-tight sm:text-[52px] sm:leading-[50px]"
+                  className="gamathon-climate gamathon-sunset-text pb-2 text-[34px] uppercase leading-[1.1] sm:text-[52px]"
                 >
-                  <span className="block">Get Your</span>
-                  <span className="block">Framed Post</span>
+                  <span className="block">Get your</span>
+                  <span className="block">framed post</span>
                 </h2>
                 <p className="mt-5 text-sm leading-relaxed text-white/85 sm:text-base">
                   Drop your picture into the official{" "}
@@ -839,9 +815,9 @@ export function VerifiedPhotoFrame({
                 <div className="rounded-2xl border border-white/20 bg-[#24196b]/55 p-5 sm:p-6">
                   <div className="flex items-center gap-3 border-b border-white/15 pb-4">
                     <span className="gamathon-climate text-3xl leading-none text-[#FF2E88]">
-                      01
+                      1
                     </span>
-                    <p className="font-mono text-xs font-bold uppercase tracking-wider text-[#FFD6B8]">
+                    <p className="text-xs font-bold text-[#FFD6B8]">
                       Upload your photo
                     </p>
                   </div>
@@ -860,7 +836,7 @@ export function VerifiedPhotoFrame({
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full bg-[#FF2E88] px-6 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#ff4997]"
+                      className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full bg-[#FF2E88] px-6 text-xs font-bold text-white transition-colors hover:bg-[#ff4997]"
                     >
                       {photoImg ? (
                         <>
@@ -959,9 +935,9 @@ export function VerifiedPhotoFrame({
                 <div className="rounded-2xl border border-white/20 bg-[#24196b]/55 p-5 sm:p-6">
                   <div className="flex items-center gap-3 border-b border-white/15 pb-4">
                     <span className="gamathon-climate text-3xl leading-none text-[#FF2E88]">
-                      02
+                      2
                     </span>
-                    <p className="font-mono text-xs font-bold uppercase tracking-wider text-[#FFD6B8]">
+                    <p className="text-xs font-bold text-[#FFD6B8]">
                       Download &amp; post
                     </p>
                   </div>
@@ -971,7 +947,7 @@ export function VerifiedPhotoFrame({
                       type="button"
                       onClick={() => void handleDownload()}
                       disabled={downloading || !photoImg}
-                      className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full bg-[#FFD6B8] px-6 text-xs font-extrabold uppercase tracking-wider text-[#24196b] transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-[#FFD6B8]"
+                      className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full bg-[#FFD6B8] px-6 text-xs font-extrabold text-[#24196b] transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-[#FFD6B8]"
                     >
                       <Download className="h-4 w-4" aria-hidden="true" />
                       {downloading ? "Exporting..." : "Download Framed PNG"}
@@ -980,7 +956,7 @@ export function VerifiedPhotoFrame({
                     <button
                       type="button"
                       onClick={() => void handleCopyCaption()}
-                      className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border-2 border-white/35 px-5 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:border-[#FF2E88] hover:text-[#FFC2A9]"
+                      className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border-2 border-white/35 px-5 text-xs font-bold text-white transition-colors hover:border-[#FF2E88] hover:text-[#FFC2A9]"
                     >
                       {copiedCaption ? (
                         <>
@@ -1001,13 +977,13 @@ export function VerifiedPhotoFrame({
 
                   {!photoImg && (
                     <p className="mt-3 text-xs text-white/60">
-                      Upload your photo in step 01 to enable the HD download
+                      Upload your photo in step 1 to enable the HD download
                       button.
                     </p>
                   )}
 
                   <div className="mt-5 rounded-xl border border-white/10 bg-[#120b38]/80 p-4 text-xs leading-relaxed text-white/75">
-                    <p className="mb-2 flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#FF8B9A]">
+                    <p className="mb-2 flex items-center gap-1.5 text-xs font-bold text-[#FF8B9A]">
                       <Sparkles className="h-3 w-3" aria-hidden="true" />
                       How to post
                     </p>
@@ -1042,8 +1018,8 @@ export function VerifiedPhotoFrame({
             </div>
 
             {/* Light-gray ribbon, matching the hub hero strip */}
-            <div className="flex flex-col gap-2 border-t border-white/40 bg-[#E9E9EE] px-6 py-4 text-[#24196b] sm:flex-row sm:items-center sm:justify-between sm:px-10">
-              <p className="font-mono text-xs font-bold uppercase tracking-wider">
+            <div className="flex flex-col gap-2 border-t border-white/40 bg-[#edebf4] px-6 py-4 text-[#24196b] sm:flex-row sm:items-center sm:justify-between sm:px-10">
+              <p className="text-xs font-bold">
                 <span className="text-[#FF2E88]">@acmuetnewcampus</span>
                 <span className="text-[#24196b]/70">
                   {" "}
@@ -1051,9 +1027,9 @@ export function VerifiedPhotoFrame({
                 </span>
               </p>
               <p className="text-base font-extrabold">
-                Fun Mode,{" "}
+                Party Hard,{" "}
                 <span className="font-semibold italic text-[#24196b]/80">
-                  All Day!
+                  Game Harder!
                 </span>
               </p>
             </div>
