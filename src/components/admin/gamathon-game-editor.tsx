@@ -95,11 +95,13 @@ export function GamathonGameEditor({
   const [draggingCover, setDraggingCover] = useState(false);
   const [uploadingPdf, setUploadingPdf] = useState(false);
   const [draggingPdf, setDraggingPdf] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
   const coverInputRef = useRef<HTMLInputElement | null>(null);
   const pdfInputRef = useRef<HTMLInputElement | null>(null);
+  const logoInputRef = useRef<HTMLInputElement | null>(null);
 
   const activePreset: PlayerPreset = customPlayers
     ? "custom"
@@ -205,7 +207,7 @@ export function GamathonGameEditor({
     }));
   };
 
-  const uploadAsset = async (file: File, kind: "cover" | "rulebook") => {
+  const uploadAsset = async (file: File, kind: "cover" | "rulebook" | "sponsor-logo") => {
     setUploadError(null);
     if (kind === "rulebook") {
       const isPdf =
@@ -221,17 +223,18 @@ export function GamathonGameEditor({
       }
     } else {
       if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
-        setUploadError("Cover image must be PNG, JPG, or WebP.");
+        setUploadError("Image must be PNG, JPG, or WebP.");
         return;
       }
       if (file.size > 5 * 1024 * 1024) {
-        setUploadError("Cover image exceeds 5 MB limit.");
+        setUploadError("Image exceeds 5 MB limit.");
         return;
       }
     }
 
-    if (kind === "cover") setUploadingCover(true);
-    else setUploadingPdf(true);
+    const setBusy =
+      kind === "cover" ? setUploadingCover : kind === "sponsor-logo" ? setUploadingLogo : setUploadingPdf;
+    setBusy(true);
 
     try {
       const fd = new FormData();
@@ -252,6 +255,8 @@ export function GamathonGameEditor({
 
       if (kind === "cover") {
         update("image", data.url);
+      } else if (kind === "sponsor-logo") {
+        update("sponsorLogo", data.url);
       } else {
         setGame((prev) => ({
           ...prev,
@@ -264,8 +269,7 @@ export function GamathonGameEditor({
     } catch {
       setUploadError("Network error while uploading file.");
     } finally {
-      if (kind === "cover") setUploadingCover(false);
-      else setUploadingPdf(false);
+      setBusy(false);
     }
   };
 
@@ -613,6 +617,61 @@ export function GamathonGameEditor({
             />
           </label>
         </div>
+
+        {/* Sponsor logo — only for sponsored games */}
+        {game.sponsored && (
+          <div className="mt-5 flex flex-col gap-4 rounded-[14px] border border-[#FDB913]/30 bg-[#111111] p-4 sm:flex-row sm:items-center sm:justify-between">
+            <input
+              ref={logoInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void uploadAsset(f, "sponsor-logo");
+                e.target.value = "";
+              }}
+              className="sr-only"
+            />
+            <div className="flex min-w-0 items-center gap-4">
+              {/* Dark preview, matching the public site, so white logos stay visible */}
+              <div className="flex h-20 w-24 shrink-0 items-center justify-center rounded-[10px] border border-white/15 bg-[#160f45] p-2">
+                {game.sponsorLogo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={game.sponsorLogo} alt="Sponsor logo preview" className="h-full w-full object-contain" />
+                ) : (
+                  <ImageIcon className="h-5 w-5 text-white/40" aria-hidden="true" />
+                )}
+              </div>
+              <div>
+                <p className="text-xs font-bold text-white">Sponsor logo</p>
+                <p className="mt-0.5 text-xs text-[#787878]">
+                  Light logo on a transparent PNG or WebP works best, up to 5 MB
+                </p>
+              </div>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <Btn
+                size="sm"
+                busy={uploadingLogo}
+                icon={<Upload className="h-3.5 w-3.5" aria-hidden="true" />}
+                onClick={() => logoInputRef.current?.click()}
+              >
+                {uploadingLogo ? "Uploading…" : game.sponsorLogo ? "Replace" : "Upload"}
+              </Btn>
+              {game.sponsorLogo && (
+                <IconBtn
+                  label="Remove sponsor logo"
+                  tone="danger"
+                  disabled={uploadingLogo}
+                  onClick={() => update("sponsorLogo", undefined)}
+                  className="h-8 w-8"
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                </IconBtn>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Fee input — only when paid and open */}
         {!isFree && !game.feeIsTbd && (

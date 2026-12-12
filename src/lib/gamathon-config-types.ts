@@ -408,6 +408,7 @@ function sanitizeTournament(
     feeIsConfigurablePlaceholder: false,
     feeIsTbd,
     sponsored,
+    sponsorLogo: asString(obj.sponsorLogo) || undefined,
     interUniversity,
     eligibilityLabel,
     prizePoolOrPerks: asString(obj.prizePoolOrPerks),

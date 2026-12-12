@@ -177,9 +177,17 @@ export default async function GamathonBracketPage({
         </div>
 
         <div className="@container">
-          <h1 className="gamathon-climate gamathon-sunset-text pb-2 text-[10.5cqw] uppercase leading-[1.1]">
-            {game.name}
-          </h1>
+          <div className="flex items-center justify-between gap-4 sm:gap-6">
+            <h1 className="gamathon-climate gamathon-sunset-text min-w-0 pb-2 text-[10.5cqw] uppercase leading-[1.1]">
+              {game.name}
+            </h1>
+            {game.sponsored && game.sponsorLogo && (
+              <p className="flex shrink-0 flex-col items-center gap-2 border-l border-white/20 pl-4 text-xs font-semibold text-white/75 sm:pl-6">
+                <span>Sponsored by</span>
+                <Image src={game.sponsorLogo} alt={`${game.name} sponsor logo`} width={240} height={220} className="h-16 w-auto object-contain sm:h-24" />
+              </p>
+            )}
+          </div>
           <p className="mt-3 max-w-xl text-sm leading-relaxed text-white/85 sm:text-lg">{game.subtitle}</p>
 
           <dl className="mt-7 grid grid-cols-2 border-t border-white/20 sm:grid-cols-3">

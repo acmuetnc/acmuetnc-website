@@ -44,6 +44,8 @@ export interface ChapterEvent {
   feeIsConfigurablePlaceholder: boolean;
   feeIsTbd?: boolean;
   sponsored?: boolean;
+  /** Sponsor logo URL, shown on the public site when `sponsored` is true. */
+  sponsorLogo?: string;
   interUniversity: boolean;
   eligibilityLabel: string;
   prizePoolOrPerks: string;

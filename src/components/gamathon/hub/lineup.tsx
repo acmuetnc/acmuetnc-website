@@ -71,7 +71,12 @@ function FeaturedGame({ game }: { game: ChapterEvent }) {
       </div>
       <div className="flex flex-col justify-between gap-8 p-6 sm:p-10">
         <div>
-          <p className="text-sm font-bold text-[#ffc2a9]">Sponsored tournament · {feeLabel(game)}</p>
+          <div className={`flex items-center justify-between gap-4 ${game.sponsorLogo ? "mb-3 border-b border-white/20 pb-5" : ""}`}>
+            <p className="text-sm font-bold text-[#ffc2a9]">Sponsored tournament · {feeLabel(game)}</p>
+            {game.sponsorLogo && (
+              <Image src={game.sponsorLogo} alt={`${game.name} sponsor logo`} width={240} height={220} className="h-20 w-auto shrink-0 object-contain" />
+            )}
+          </div>
           <h3 className="gamathon-climate mt-3 text-4xl uppercase leading-[1.1] sm:text-6xl">{game.name}</h3>
           <p className="mt-4 max-w-md text-sm leading-relaxed text-white/80 sm:text-base">{game.subtitle}</p>
         </div>

@@ -33,9 +33,9 @@ export async function POST(request: Request) {
     const slugHint = slugifyGameSlug(String(formData.get("slug") ?? "game")) || "game";
     const file = formData.get("file");
 
-    if (kind !== "rulebook" && kind !== "cover" && kind !== "payment-qr") {
+    if (kind !== "rulebook" && kind !== "cover" && kind !== "payment-qr" && kind !== "sponsor-logo") {
       return NextResponse.json(
-        { error: "Upload kind must be 'rulebook', 'cover', or 'payment-qr'." },
+        { error: "Upload kind must be 'rulebook', 'cover', 'sponsor-logo', or 'payment-qr'." },
         { status: 400 }
       );
     }
@@ -96,7 +96,9 @@ export async function POST(request: Request) {
         ? "rulebooks"
         : kind === "payment-qr"
           ? "payments"
-          : "covers";
+          : kind === "sponsor-logo"
+            ? "sponsors"
+            : "covers";
     const filename =
       kind === "payment-qr"
         ? `payment-qr-${stamp}.${ext}`

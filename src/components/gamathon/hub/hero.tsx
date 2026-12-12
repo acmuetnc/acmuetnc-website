@@ -42,10 +42,14 @@ export function GamathonHero({
 
       <div className="ochi-px flex min-h-16 items-center justify-between gap-4 border-b border-white/20 py-3">
         <p className="text-xs font-semibold text-white/90 sm:text-base">ACM UET New Campus presents</p>
-        {isPubg && (
-          <p className="flex items-center gap-3 text-xs font-semibold text-white/75 sm:text-sm">
-            <span>Powered by</span>
-            <Image src="/gamathon/pubg-mobile-white.png" alt="PUBG Mobile" width={360} height={268} className="h-9 w-auto sm:h-11" />
+        {(sponsor?.sponsorLogo || isPubg) && (
+          <p className="flex shrink-0 items-center gap-3 text-xs font-semibold text-white/75 sm:gap-5 sm:text-sm">
+            <span className="whitespace-nowrap">Powered by</span>
+            {sponsor?.sponsorLogo ? (
+              <Image src={sponsor.sponsorLogo} alt={`${sponsor.name} sponsor logo`} width={240} height={220} className="h-16 w-auto object-contain sm:h-20" />
+            ) : (
+              <Image src="/gamathon/pubg-mobile-white.png" alt="PUBG Mobile" width={360} height={268} className="h-9 w-auto sm:h-11" />
+            )}
           </p>
         )}
       </div>
