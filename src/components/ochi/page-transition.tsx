@@ -18,6 +18,7 @@ const ROUTE_LABELS: Record<string, string> = {
   "/events": "Events",
   "/gamathon": "Gamathon 4.0",
   "/gamathon/status": "Pass Status",
+  "/gamathon/vs": "Match Face-Off",
   "/status": "Pass Status",
   "/admin": "Admin",
   "/hierarchy": "Hierarchy",
@@ -43,6 +44,11 @@ function formatSlug(slug: string): string {
 
 const isAdminPath = (pathname: string) =>
   pathname === "/admin" || pathname.startsWith("/admin/");
+
+const isStagePath = (pathname: string) =>
+  pathname === "/gamathon/vs" ||
+  pathname.startsWith("/gamathon/vs/") ||
+  pathname === "/vs";
 
 function getRouteLabel(pathname: string): string {
   const onGamathonSubdomain =
@@ -90,7 +96,7 @@ export function OchiPageTransition() {
   } | null>(null);
 
   const [transition, setTransition] = useState<TransitionState>(() => ({
-    phase: "reveal",
+    phase: isStagePath(pathname) ? "idle" : "reveal",
     label: getRouteLabel(pathname),
     id: 0,
   }));
@@ -198,6 +204,7 @@ export function OchiPageTransition() {
 
     if (prefersReducedMotion) return;
     if (isAdminPath(prevPath) && isAdminPath(pathname)) return;
+    if (isStagePath(pathname)) return;
 
     const raf = requestAnimationFrame(() => {
       setTransition((prev) => ({

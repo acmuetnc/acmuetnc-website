@@ -8,6 +8,14 @@ export function SmoothScroll() {
   const pathname = usePathname();
 
   useEffect(() => {
+    if (
+      pathname === "/gamathon/vs" ||
+      pathname.startsWith("/gamathon/vs/") ||
+      pathname === "/vs"
+    ) {
+      return;
+    }
+
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       return;
     }

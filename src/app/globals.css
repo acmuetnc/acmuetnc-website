@@ -426,3 +426,227 @@ body::-webkit-scrollbar {
     var(--prism-cobalt) 100%
   );
 }
+
+/* Gamathon 4.0 Live Stage — Player vs Player Face-Off Arena */
+.gamathon-vs-pane-p1 {
+  clip-path: polygon(0 0, 100% 0, 100% 47%, 0 53%);
+}
+
+.gamathon-vs-pane-p2 {
+  clip-path: polygon(0 53%, 100% 47%, 100% 100%, 0 100%);
+}
+
+@media (min-width: 768px) {
+  .gamathon-vs-pane-p1 {
+    clip-path: polygon(0 0, 56% 0, 44% 100%, 0 100%);
+  }
+
+  .gamathon-vs-pane-p2 {
+    clip-path: polygon(56% 0, 100% 0, 100% 100%, 44% 100%);
+  }
+}
+
+.gamathon-vs-monogram-p1 {
+  color: transparent;
+  -webkit-text-stroke: 2px rgba(255, 194, 169, 0.22);
+}
+
+.gamathon-vs-monogram-p2 {
+  color: transparent;
+  -webkit-text-stroke: 2px rgba(147, 197, 253, 0.22);
+}
+
+.gamathon-vs-mark {
+  background: linear-gradient(
+    180deg,
+    #fff1e6 0%,
+    #ffc2a9 24%,
+    #ff7ea3 44%,
+    #ff2e88 53%,
+    #7938b9 58%,
+    #db3297 70%,
+    #ff2e88 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 10px 0 rgba(18, 11, 59, 0.94))
+    drop-shadow(0 0 28px rgba(255, 46, 136, 0.42));
+}
+
+.gamathon-vs-control-btn {
+  --vs-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  transition-property: transform, background-color, border-color, color, opacity;
+  transition-duration: 180ms;
+  transition-timing-function: var(--vs-ease-out);
+}
+
+.gamathon-vs-control-btn:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .gamathon-vs-control-btn:hover {
+    transform: translateY(-1px);
+  }
+}
+
+@keyframes gm-vs-sheen {
+  0% {
+    transform: translate3d(-12%, -100%, 0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.65;
+  }
+  80% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(12%, 100%, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes gm-vs-grid-pulse {
+  from {
+    opacity: 0.14;
+  }
+  to {
+    opacity: 0.24;
+  }
+}
+
+@keyframes gm-vs-beam-sway-left {
+  from {
+    transform: rotate(-16deg) translate3d(-2%, 0, 0);
+    opacity: 0.24;
+  }
+  to {
+    transform: rotate(-10deg) translate3d(2%, 0, 0);
+    opacity: 0.38;
+  }
+}
+
+@keyframes gm-vs-beam-sway-right {
+  from {
+    transform: rotate(16deg) translate3d(2%, 0, 0);
+    opacity: 0.24;
+  }
+  to {
+    transform: rotate(10deg) translate3d(-2%, 0, 0);
+    opacity: 0.38;
+  }
+}
+
+@keyframes gm-vs-live-dot {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(0.82);
+  }
+}
+
+.gamathon-vs-scorebug {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 16px 100%);
+}
+
+.gamathon-vs-lower-p1 {
+  clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 100%, 0 100%);
+}
+
+.gamathon-vs-lower-p2 {
+  clip-path: polygon(22px 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.gamathon-vs-stripes {
+  background-image: repeating-linear-gradient(
+    -55deg,
+    rgba(255, 255, 255, 0.11) 0px,
+    rgba(255, 255, 255, 0.11) 5px,
+    transparent 5px,
+    transparent 13px
+  );
+}
+
+.gamathon-vs-scanlines {
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.03) 0px,
+    rgba(255, 255, 255, 0.03) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gamathon-vs-grid-idle {
+    animation: gm-vs-grid-pulse 5s ease-in-out infinite alternate;
+  }
+
+  .gamathon-vs-beam-left {
+    animation: gm-vs-beam-sway-left 6.5s ease-in-out infinite alternate;
+  }
+
+  .gamathon-vs-beam-right {
+    animation: gm-vs-beam-sway-right 6.5s ease-in-out infinite alternate;
+  }
+
+  .gamathon-vs-live-pulse {
+    animation: gm-vs-live-dot 1.4s ease-in-out infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gamathon-vs-grid-idle,
+  .gamathon-vs-beam-left,
+  .gamathon-vs-beam-right,
+  .gamathon-vs-live-pulse {
+    animation: none;
+  }
+}
+
+/* Gamathon VS broadcast FX (big-screen ambient motion) */
+.gm-condensed {
+  font-family: var(--font-vs-condensed), "Arial Narrow", Impact, sans-serif;
+  font-weight: 900;
+  font-style: italic;
+  text-transform: uppercase;
+}
+
+.gm-fx-shield {
+  clip-path: polygon(14% 0, 86% 0, 100% 9%, 100% 82%, 50% 100%, 0 82%, 0 9%);
+}
+
+.gm-fx-chevron {
+  width: 1.3vw;
+  height: 2.6vh;
+  clip-path: polygon(0 0, 55% 0, 100% 50%, 55% 100%, 0 100%, 45% 50%);
+}
+
+.gm-fx-chevron-left {
+  transform: scaleX(-1);
+}
+
+.gm-fx-wall {
+  display: flex;
+  width: max-content;
+  font-size: 24vh;
+  line-height: 0.95;
+  white-space: pre;
+  color: transparent;
+  -webkit-text-stroke: 2px rgba(255, 255, 255, 0.13);
+}
+
+@keyframes gm-fx-marquee {
+  to { transform: translateX(-50%); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gm-fx-wall { animation: gm-fx-marquee 46s linear infinite; }
+  .gm-fx-wall-reverse { animation-direction: reverse; }
+}

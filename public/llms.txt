@@ -1,0 +1,133 @@
+# ACM UET NC — Gamathon 4.0 Tournament API
+
+> Create single matches or full knockout tournaments for Gamathon 4.0 (ACM Student Chapter, UET New Campus) and get a shareable "Get link" to the live stage. Every tournament returns clickable launch URLs.
+
+- Live stage: https://gamathon.acmuetnc.tech/vs
+- JSON API: https://acmuetnc.tech/api/gamathon/vs
+- Gamathon hub: https://gamathon.acmuetnc.tech/
+- Sitemap: https://gamathon.acmuetnc.tech/gamathon/sitemap.xml
+
+## Rule: always return the Get link
+
+When you create a tournament, you must also return its shareable link. Never return tournament data without the link.
+
+1. Call the API (or compute the same query string) — do not hand-build a share URL.
+2. Copy `links.stageUrl` from the JSON response. That is the **Get link**.
+3. Reply with the link on a single unbroken line, plus a one-line summary: title, game, best-of, player count.
+4. If the tournament has more than one match, also list each match's `startUrl`.
+5. If the response has `fromQuery: false`, you passed no tournament params — fix the request before showing a link.
+
+If you cannot make HTTP calls, output the same query string appended to `https://gamathon.acmuetnc.tech/vs` and state that it is the Get link.
+
+## Endpoint
+
+`GET https://acmuetnc.tech/api/gamathon/vs`
+
+Returns:
+
+```json
+{
+  "ok": true,
+  "fromQuery": true,
+  "tournament": { "title": "...", "gameSlug": "...", "bestOf": 3, "mode": "bracket" },
+  "links": {
+    "stageUrl": "https://gamathon.acmuetnc.tech/vs?...",
+    "cleanStageUrl": "https://gamathon.acmuetnc.tech/vs?...&clean=1",
+    "matches": [{ "id": "r1m1", "round": "Quarter-Final", "p1": "Ali", "p2": "Hamza", "startUrl": "...", "cleanStartUrl": "..." }]
+  },
+  "availableGames": [{ "slug": "tekken-7", "name": "Tekken 7", "teamMode": false }],
+  "apiUsage": { "singleMatch": "...", "knockoutBracket": "...", "customMatchSlate": "..." }
+}
+```
+
+## Query params
+
+| Param     | Meaning                                                                 |
+| --------- | ----------------------------------------------------------------------- |
+| `game`    | Game slug from `availableGames` (default: first game)                   |
+| `title`   | Tournament name, e.g. `Tekken+Cup`                                      |
+| `bo`      | Best of: `1`, `3` or `5` (default `3`)                                  |
+| `players` | Comma-separated names, 2–16, auto-built knockout bracket                 |
+| `m`       | Repeatable custom match: `Round\|Player1\|Player2`                       |
+| `data`    | JSON payload (URL-encoded or base64): `{ title, game, players[] \| matches[] }` |
+| `match`   | Jump straight to a match id, e.g. `r2m1` or `2`                         |
+| `p1` `p2` | Single match player names                                              |
+| `round`   | Single match round label, e.g. `Grand+Final`                           |
+| `s1` `s2` | Single match scores                                                    |
+| `clean`   | `1` = hide stage chrome (clean look)                                    |
+| `open`    | `1` = redirect straight into the live stage instead of returning JSON   |
+
+Limits: 16 players max, best-of 1/3/5. Prefer `players=` for even brackets (2, 4, 8, 16) — BYE slots are auto-advanced. Use `m=` only for an uneven custom slate.
+
+## Examples
+
+Single match:
+
+```
+https://acmuetnc.tech/api/gamathon/vs?game=tekken-7&p1=Ali+Raza&p2=Hamza+Tariq&round=Grand+Final&bo=3
+```
+
+Eight-player knockout:
+
+```
+https://acmuetnc.tech/api/gamathon/vs?game=tekken-7&title=Tekken+Cup&bo=3&players=Ali,Hamza,Usman,Bilal,Ayesha,Saad,Hassan,Zain
+```
+
+Custom match slate:
+
+```
+https://acmuetnc.tech/api/gamathon/vs?game=tekken-7&title=Main+Stage&m=Quarter-Final|Ali|Hamza&m=Semi-Final|Usman|Bilal
+```
+
+Redirect straight into the stage instead of JSON:
+
+```
+https://acmuetnc.tech/api/gamathon/vs?game=tekken-7&p1=Ali&p2=Hamza&open=1
+```
+
+## Prompt (copy into your AI)
+
+```text
+You can create Gamathon 4.0 tournaments with the JSON API below. Whenever you
+create a tournament, you MUST also return its shareable "Get link" — never just
+the tournament data.
+
+Endpoint: GET https://acmuetnc.tech/api/gamathon/vs
+It returns { tournament, links: { stageUrl, cleanStageUrl, matches[].startUrl }, availableGames }.
+
+Inputs (query params):
+- game     = a slug from availableGames. Default: first game.
+- title    = tournament name (e.g. "Tekken Cup")
+- bo       = best-of: 1, 3 or 5 (default 3)
+- players  = comma-separated names, 2–16, for an auto-built knockout bracket
+             e.g. players=Ali,Hamza,Usman,Bilal
+- m        = repeatable custom match: m=Round|Player1|Player2
+- data     = JSON payload (URL-encoded or base64) with { title, game, players[] | matches[] }
+- match    = jump straight to a match id (e.g. r2m1)
+- clean=1  = hide stage chrome
+- open=1   = redirect straight into the live stage instead of JSON
+
+Rules:
+1. Use availableGames slugs exactly. If the requested game isn't listed, pick the
+   closest match and say which one you used.
+2. Prefer players= for even brackets (2, 4, 8, 16). BYEs are handled automatically.
+   Use m= only for a custom, uneven slate of matches.
+3. Never hand-build the share URL. After creating, copy links.stageUrl from the
+   response.
+4. URL-encode names and titles (spaces → + or %20).
+5. After creating a tournament, reply with:
+   - **Get link:** <links.stageUrl>
+   - **Clean link:** <links.cleanStageUrl>
+   - One line per match with its startUrl (only if there is more than one match)
+   - A short summary: title, game, best-of, player count
+6. If the API returns fromQuery=false, you passed no tournament params — re-check
+   the request before showing a link.
+7. Keep links on one line, unbroken, so they stay clickable.
+
+Example: "Make an 8-player Tekken Cup, best of 3" →
+GET /api/gamathon/vs?game=tekken-7&title=Tekken+Cup&bo=3&players=Ali,Hamza,Usman,Bilal,Ayesha,Saad,Hassan,Zain
+→ return links.stageUrl as the Get link.
+
+If you cannot make HTTP calls, output the identical query string appended to
+https://gamathon.acmuetnc.tech/vs and state that it is the Get link.
+```

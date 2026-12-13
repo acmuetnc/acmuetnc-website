@@ -290,9 +290,14 @@ export function GamathonManager({
         title="Gamathon"
         meta={`${info.shortDateLabel} · ${info.shortVenue}`}
         actions={
-          <LinkBtn href="/gamathon" size="sm" icon={<ExternalLink className="h-3.5 w-3.5" />}>
-            Live page
-          </LinkBtn>
+          <div className="flex flex-wrap items-center gap-2">
+            <LinkBtn href="/gamathon/vs" size="sm" icon={<Sparkles className="h-3.5 w-3.5" />}>
+              Match intro
+            </LinkBtn>
+            <LinkBtn href="/gamathon" size="sm" icon={<ExternalLink className="h-3.5 w-3.5" />}>
+              Live page
+            </LinkBtn>
+          </div>
         }
       />
 

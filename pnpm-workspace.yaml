@@ -1,3 +1,11 @@
 allowBuilds:
   sharp: false
   unrs-resolver: false
+
+# eslint-plugin-* in eslint-config-next@16 still declare `eslint: ^...||^9`
+# while this project runs eslint 10. Widen the declared peer ranges instead of
+# suppressing the warning, so `pnpm install` and `pnpm peers check` stay clean.
+overrides:
+  "eslint-plugin-import>eslint:peer": "^10.0.0"
+  "eslint-plugin-jsx-a11y>eslint:peer": "^10.0.0"
+  "eslint-plugin-react>eslint:peer": "^10.0.0"

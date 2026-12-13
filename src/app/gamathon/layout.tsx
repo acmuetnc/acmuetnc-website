@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Climate_Crisis, Montserrat, Pacifico } from "next/font/google";
+import { GamathonChrome } from "@/components/gamathon/gamathon-chrome";
 import { GamathonFooter } from "@/components/gamathon/gamathon-footer";
 import { OchiNavbar } from "@/components/ochi/navbar";
 import { GAMATHON_ORIGIN } from "@/lib/domains";
@@ -49,17 +51,28 @@ const montserrat = Montserrat({
 export default function GamathonLayout({
   children,
 }: LayoutProps<"/gamathon">) {
+  const navbar = <OchiNavbar isGamathonSurface />;
+  const footer = <GamathonFooter />;
+
   return (
     <div
       className={`${climateCrisis.variable} ${pacifico.variable} ${montserrat.variable} gamathon-arena-scope gamathon-grid-bg min-h-screen flex flex-col relative`}
     >
-      <OchiNavbar isGamathonSurface />
-
-      <div className="relative z-10 flex-1 flex flex-col pt-[68px] lg:pt-[74px]">
-        {children}
-      </div>
-
-      <GamathonFooter />
+      <Suspense
+        fallback={
+          <>
+            {navbar}
+            <div className="relative z-10 flex-1 flex flex-col pt-[68px] lg:pt-[74px]">
+              {children}
+            </div>
+            {footer}
+          </>
+        }
+      >
+        <GamathonChrome navbar={navbar} footer={footer}>
+          {children}
+        </GamathonChrome>
+      </Suspense>
     </div>
   );
 }
