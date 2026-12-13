@@ -378,11 +378,16 @@ body::-webkit-scrollbar {
 .gamathon-sunset-text {
   background: linear-gradient(
     180deg,
-    #ffc2a9 0%,
-    #ff8b9a 32%,
-    #7938b9 55%,
-    #ff2e88 78%,
-    #ff5599 100%
+    #ffc1a8 0%,
+    #ffc1a8 27%,
+    #ffaba3 34%,
+    #ff6293 43%,
+    #ff308c 50%,
+    #6f38bd 53.5%,
+    #7938b9 55.7%,
+    #db3297 64.5%,
+    #ff2e89 70%,
+    #ff2e89 100%
   );
   -webkit-background-clip: text;
   background-clip: text;

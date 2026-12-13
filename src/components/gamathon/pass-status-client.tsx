@@ -29,6 +29,7 @@ import { downloadPassImage, printPassImage } from "@/lib/pass-image";
 import type { PaymentStatus } from "@/lib/supabase/types";
 import { formatPkr } from "@/lib/utils";
 import { VerifiedPhotoFrame } from "./verified-photo-frame";
+import { GamathonTitle } from "./gamathon-title";
 
 interface PublicRegistrationStatus {
   passCode: string;
@@ -443,9 +444,12 @@ export function PassStatusClient({
 
         <div className={`ochi-px grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)] ${compact ? "py-10" : "py-12 lg:py-16"}`}>
           <div className="@container">
-            <h1 aria-live="polite" className="gamathon-climate gamathon-sunset-text pb-2 text-[10.5cqw] uppercase leading-[1.1]">
-              {headline.join(" ")}
-            </h1>
+            <GamathonTitle
+              as="h1"
+              ariaLive="polite"
+              text={headline.join(" ")}
+              className="gamathon-climate pb-2 text-[10.5cqw] uppercase leading-[1.15]"
+            />
             <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/85 sm:text-lg">
               {meta
                 ? meta.heroLine

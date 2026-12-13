@@ -13,6 +13,10 @@ import {
 } from "lucide-react";
 import type { GamathonEventInfo } from "@/data/events";
 import { emptyGamathonEventInfo } from "@/lib/gamathon-config-types";
+import {
+  GAMATHON_TITLE_GRADIENT_STOPS,
+  GamathonTitle,
+} from "./gamathon-title";
 
 export interface VerifiedFrameAttendee {
   passCode: string;
@@ -399,21 +403,28 @@ export function VerifiedPhotoFrame({
     const boxTop = 186;
     const baseline = (i: number) => boxTop + lineH * (i + 0.84);
 
-    const sunset = ctx.createLinearGradient(0, boxTop, 0, boxTop + lineH * 2);
-    sunset.addColorStop(0, PEACH);
-    sunset.addColorStop(0.32, SALMON);
-    sunset.addColorStop(0.55, VIOLET);
-    sunset.addColorStop(0.78, PINK);
-    sunset.addColorStop(1, "#ff5599");
-
     const dropY = 8 * (size / 116);
     lines.forEach((line, i) => {
+      const deg = i % 2 === 0 ? -1 : 1;
+      const lineW = ctx.measureText(line).width;
+      const lineTop = boxTop + lineH * i;
+      const centerX = MX + lineW / 2;
+      const centerY = lineTop + lineH * 0.48;
+      const lineGrad = ctx.createLinearGradient(0, lineTop, 0, lineTop + lineH);
+      for (const [stop, color] of GAMATHON_TITLE_GRADIENT_STOPS) {
+        lineGrad.addColorStop(stop, color);
+      }
+
+      ctx.save();
+      ctx.translate(centerX, centerY);
+      ctx.rotate((deg * Math.PI) / 180);
+      ctx.translate(-centerX, -centerY);
+
       ctx.fillStyle = "rgba(21,13,66,0.85)";
       ctx.fillText(line, MX, baseline(i) + dropY);
-    });
-    lines.forEach((line, i) => {
-      ctx.fillStyle = sunset;
+      ctx.fillStyle = lineGrad;
       ctx.fillText(line, MX, baseline(i));
+      ctx.restore();
     });
 
     setSpacing(ctx, 0);
@@ -756,13 +767,12 @@ export function VerifiedPhotoFrame({
               />
 
               <div className="relative z-10 max-w-2xl lg:max-w-xl">
-                <h2
+                <GamathonTitle
+                  as="h2"
                   id="verified-frame-heading"
-                  className="gamathon-climate gamathon-sunset-text pb-2 text-[34px] uppercase leading-[1.1] sm:text-[52px]"
-                >
-                  <span className="block">Get your</span>
-                  <span className="block">framed post</span>
-                </h2>
+                  lines={["Get your", "framed post"]}
+                  className="gamathon-climate pb-2 text-[34px] uppercase leading-[1.15] sm:text-[52px]"
+                />
                 <p className="mt-5 text-sm leading-relaxed text-white/85 sm:text-base">
                   Drop your picture into the official{" "}
                   <strong className="text-white">Gamathon 4.0 frame</strong> and

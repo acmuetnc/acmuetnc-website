@@ -6,6 +6,7 @@ import { ArrowLeft, Download } from "lucide-react";
 import { getEventRegistrationHref } from "@/data/events";
 import { formatPkr } from "@/lib/utils";
 import { GamathonRegistrationForm } from "@/components/gamathon/gamathon-registration-form";
+import { GamathonTitle } from "@/components/gamathon/gamathon-title";
 import { CopyLinkButton } from "@/components/copy-link-button";
 import { OchiButton } from "@/components/ochi/rounded-button";
 import { GamathonCountdown } from "@/components/gamathon/gamathon-countdown";
@@ -178,9 +179,11 @@ export default async function GamathonBracketPage({
 
         <div className="@container">
           <div className="flex items-center justify-between gap-4 sm:gap-6">
-            <h1 className="gamathon-climate gamathon-sunset-text min-w-0 pb-2 text-[10.5cqw] uppercase leading-[1.1]">
-              {game.name}
-            </h1>
+            <GamathonTitle
+              as="h1"
+              text={game.name}
+              className="gamathon-climate min-w-0 flex-1 pb-2 text-[10.5cqw] uppercase leading-[1.15]"
+            />
             {game.sponsored && game.sponsorLogo && (
               <p className="flex shrink-0 flex-col items-center gap-2 border-l border-white/20 pl-4 text-xs font-semibold text-white/75 sm:pl-6">
                 <span>Sponsored by</span>
@@ -225,9 +228,11 @@ export default async function GamathonBracketPage({
       <section id="register" className="ochi-px ochi-py scroll-mt-20 rounded-t-[20px] bg-[#160f45]">
         <div className="mx-auto max-w-7xl">
           <div className="mb-12 border-b border-white/20 pb-8">
-            <h2 className="gamathon-climate gamathon-sunset-text pb-2 text-[9vw] uppercase leading-[1.1] sm:text-6xl lg:text-7xl">
-              Lock your slot
-            </h2>
+            <GamathonTitle
+              as="h2"
+              text="Lock your slot"
+              className="gamathon-climate pb-2 text-[9vw] uppercase leading-[1.15] sm:text-6xl lg:text-7xl"
+            />
             <p className="mt-3 max-w-xl text-sm leading-relaxed text-white/80 sm:text-base">
               Fill the form like a quick chat. Your {game.shortName} pass is issued as soon as you submit.
               {eventInfo.registrationDeadlineLabel && (

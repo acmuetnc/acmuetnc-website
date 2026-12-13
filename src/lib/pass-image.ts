@@ -387,15 +387,31 @@ export async function renderPassImage(opts: PassImageOptions): Promise<Blob> {
   }
   const fittedName = fit(ctx, name, titleMaxW);
   if (isArena) {
+    const titleW = ctx.measureText(fittedName).width;
+    const titleCenterX = 26 + titleW / 2;
+    const titleCenterY = HERO_H - 22 - nameSize * 0.35;
+    const titleGrad = ctx.createLinearGradient(0, HERO_H - 22 - nameSize, 0, HERO_H - 18);
+    titleGrad.addColorStop(0, "#FFC1A8");
+    titleGrad.addColorStop(0.27, "#FFC1A8");
+    titleGrad.addColorStop(0.34, "#FFABA3");
+    titleGrad.addColorStop(0.43, "#FF6293");
+    titleGrad.addColorStop(0.5, "#FF308C");
+    titleGrad.addColorStop(0.535, "#6F38BD");
+    titleGrad.addColorStop(0.557, "#7938B9");
+    titleGrad.addColorStop(0.645, "#DB3297");
+    titleGrad.addColorStop(0.7, "#FF2E89");
+    titleGrad.addColorStop(1, "#FF2E89");
+
+    ctx.save();
+    ctx.translate(titleCenterX, titleCenterY);
+    ctx.rotate(-Math.PI / 180);
+    ctx.translate(-titleCenterX, -titleCenterY);
     // Deep indigo offset extrusion shadow matching gamathon.psd
     ctx.fillStyle = "rgba(16, 9, 54, 0.9)";
     ctx.fillText(fittedName, 26, HERO_H - 22 + 4);
-    const titleGrad = ctx.createLinearGradient(0, HERO_H - 60, 0, HERO_H - 18);
-    titleGrad.addColorStop(0, "#FFE2CB");
-    titleGrad.addColorStop(0.5, "#FF8B9A");
-    titleGrad.addColorStop(1, "#FF2E88");
     ctx.fillStyle = titleGrad;
     ctx.fillText(fittedName, 26, HERO_H - 22);
+    ctx.restore();
   } else {
     ctx.fillStyle = "#fff";
     ctx.fillText(fittedName, 26, HERO_H - 22);

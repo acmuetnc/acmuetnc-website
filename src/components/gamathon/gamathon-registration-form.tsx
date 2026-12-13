@@ -36,6 +36,7 @@ import {
   useEventRegistration,
   type IssuedPass,
 } from "@/lib/use-event-registration";
+import { GamathonTitle } from "./gamathon-title";
 import { downloadPassImage, printPassImage } from "@/lib/pass-image";
 import { formatPkr } from "@/lib/utils";
 
@@ -223,9 +224,11 @@ export function GamathonRegistrationForm({
             </span>
           </div>
 
-          <h3 className="gamathon-climate gamathon-sunset-text mt-5 text-4xl uppercase leading-tight sm:text-5xl">
-            Pass Issued
-          </h3>
+          <GamathonTitle
+            as="h3"
+            text="Pass Issued"
+            className="gamathon-climate mt-5 pb-2 text-4xl uppercase leading-[1.15] sm:text-5xl"
+          />
           <p className="mt-4 max-w-lg text-sm leading-relaxed text-white/80 sm:text-base">
             {issuedPass.paymentStatus === "FREE_CONFIRMED"
               ? "Your slot is confirmed. Keep your pass serial below, unlock your Verified Photo Frame, and post it on LinkedIn or public Instagram — the most-liked post gets free games all day!"

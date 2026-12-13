@@ -53,15 +53,15 @@ export function GamathonHero({
       <div className="ochi-px relative flex flex-1 flex-col justify-center py-8 lg:py-6">
         <motion.div style={{ y: wordY }} className="@container relative z-10">
           <h1 className="gamathon-climate uppercase">
-            <span className="gm-rise block whitespace-nowrap text-[12cqw] leading-[1.1]">
-              <span className="gamathon-sunset-text block">Gamathon</span>
+            <span className="gm-rise block whitespace-nowrap text-[12cqw] leading-[1.12]">
+              <span className="gamathon-sunset-text block w-fit origin-center -rotate-[1deg]">Gamathon</span>
             </span>
             <span className="sr-only"> 4.0</span>
           </h1>
 
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-16">
             <div aria-hidden="true" className="gm-rise relative w-fit [animation-delay:120ms]">
-              <span className="gamathon-climate gamathon-sunset-text block text-[30cqw] leading-[1.05] lg:text-[17cqw]">
+              <span className="gamathon-climate gamathon-sunset-text block w-fit origin-center rotate-[1deg] text-[30cqw] leading-[1.08] lg:text-[17cqw]">
                 4.0
               </span>
               {freeSponsor && (

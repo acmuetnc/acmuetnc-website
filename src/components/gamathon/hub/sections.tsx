@@ -10,6 +10,7 @@ import { formatPhoneHref } from "@/data/hierarchy";
 import { TextMarquee } from "@/components/ochi/animations";
 import { useOchiParallax } from "@/components/ochi/parallax";
 import { OchiButton } from "@/components/ochi/rounded-button";
+import { GamathonTitle } from "../gamathon-title";
 import { getEventDateParts } from "./event-date";
 
 export function GamathonMarquee() {
@@ -73,9 +74,13 @@ export function GamathonMoments() {
 
   return (
     <section ref={ref} className="ochi-py relative z-10 -mt-5 overflow-hidden rounded-t-[20px] bg-[#24196b]">
-      <h2 className="ochi-px gamathon-climate text-3xl uppercase leading-tight sm:text-5xl">
-        Last time in the arena
-      </h2>
+      <div className="ochi-px">
+        <GamathonTitle
+          as="h2"
+          text="Last time in the arena"
+          className="gamathon-climate pb-2 text-3xl uppercase leading-[1.15] sm:text-5xl"
+        />
+      </div>
       <div className={`ochi-px mt-10 ${prefersReducedMotion ? "overflow-x-auto" : ""}`}>
         <motion.ul style={{ x }} className="flex w-max gap-4">
           {MOMENTS.map((m) => (
@@ -118,10 +123,14 @@ export function GamathonClosing({ eventInfo }: { eventInfo: GamathonEventInfo })
 
       <div className="ochi-py grid items-center gap-8 lg:grid-cols-[1.2fr_1fr]">
         <div>
-          <h2 className="gamathon-climate gamathon-sunset-text pb-2 text-[8.5vw] uppercase leading-[1.15] sm:text-6xl lg:text-5xl xl:text-7xl">
-            <span className="block">See you on</span>
-            <span className="block">{date ? `${date.day}${date.suffix} ${date.month}` : "game day"}</span>
-          </h2>
+          <GamathonTitle
+            as="h2"
+            lines={[
+              "See you on",
+              date ? `${date.day}${date.suffix} ${date.month}` : "game day",
+            ]}
+            className="gamathon-climate pb-2 text-[8.5vw] uppercase leading-[1.15] sm:text-6xl lg:text-5xl xl:text-7xl"
+          />
           <p className="mt-6 max-w-md text-sm leading-relaxed text-white/80 sm:text-base">
             Questions about rules, squads or payment? Email{" "}
             <a href={`mailto:${CHAPTER_CONTACT_EMAIL}`} className="font-semibold text-[#ffc2a9] underline">

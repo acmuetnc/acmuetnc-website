@@ -9,6 +9,7 @@ import { getEventRegistrationHref, type ChapterEvent, type GamathonEventInfo } f
 import { formatPkr } from "@/lib/utils";
 import { CopyLinkButton } from "@/components/copy-link-button";
 import { OchiButton } from "@/components/ochi/rounded-button";
+import { GamathonTitle } from "../gamathon-title";
 
 const MODES = [
   { id: "all", label: "All games" },
@@ -172,9 +173,12 @@ export function GamathonLineup({
     >
       <div className="border-b border-white/20 pb-8">
         <div>
-          <h2 id="brackets-heading" className="gamathon-climate gamathon-sunset-text pb-2 text-[9vw] uppercase leading-[1.1] sm:text-6xl lg:text-7xl">
-            Pick your game
-          </h2>
+          <GamathonTitle
+            as="h2"
+            id="brackets-heading"
+            text="Pick your game"
+            className="gamathon-climate pb-2 text-[9vw] uppercase leading-[1.15] sm:text-6xl lg:text-7xl"
+          />
           {eventInfo.registrationDeadlineLabel && (
             <p className="mt-3 text-sm text-white/80 sm:text-base">
               Registration closes <strong className="text-[#ffc2a9]">{eventInfo.registrationDeadlineLabel}</strong>
