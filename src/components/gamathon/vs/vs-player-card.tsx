@@ -92,7 +92,11 @@ export function PlayerCard({
   );
 }
 
-/** Broadcast name lockup: small first name stacked over a huge surname. */
+/**
+ * Broadcast name lockup: small first name stacked over a huge surname. The
+ * surname is the biggest type on the stage, so it uses the Gamathon display
+ * face; the first name stays in the condensed broadcast face.
+ */
 export function NameLockup({
   side,
   name,
@@ -109,21 +113,22 @@ export function NameLockup({
   const parts = name.split(/\s+/).filter(Boolean);
   const last = parts[parts.length - 1] ?? name;
   const first = parts.slice(0, -1).join(" ");
-  const fit = widthVw / (Math.max(3, last.length) * 0.54);
+  // The Gamathon face runs about 0.95em per glyph, so size the surname to fit.
+  const fit = widthVw / (Math.max(3, last.length) * 0.95);
   const size = `min(${maxVw}vw, ${maxVh}vh, ${fit.toFixed(2)}vw)`;
 
   return (
-    <span className="flex max-w-full flex-col items-center text-center leading-[0.86]">
+    <span className="flex max-w-full flex-col items-center text-center leading-[0.9]">
       {first && (
         <span
           className="gm-condensed max-w-full truncate px-[0.1em] tracking-[0.04em]"
-          style={{ fontSize: `calc(${size} * 0.44)`, color: SIDE[side].soft }}
+          style={{ fontSize: `calc(${size} * 0.5)`, color: SIDE[side].soft }}
         >
           {first}
         </span>
       )}
       <span
-        className="gm-condensed gm-fx-name whitespace-nowrap px-[0.12em] text-white"
+        className="gm-gamathon gm-fx-name whitespace-nowrap px-[0.12em] leading-[1.05] text-white"
         style={{
           fontSize: size,
           textShadow: `0.05em 0.05em 0 ${SIDE[side].main}`,

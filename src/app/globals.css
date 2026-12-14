@@ -618,6 +618,17 @@ body::-webkit-scrollbar {
   text-transform: uppercase;
 }
 
+/* Gamathon display face (Climate Crisis) for the biggest type on the VS stage:
+   names, countdown, game title, winner. It is roughly twice as wide as the
+   condensed face, so anything using it sizes itself with ~0.95em per glyph. */
+.gm-gamathon {
+  font-family: var(--font-climate-crisis), Impact, sans-serif;
+  font-weight: 400;
+  font-style: normal;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+}
+
 .gm-fx-shield {
   clip-path: polygon(14% 0, 86% 0, 100% 9%, 100% 82%, 50% 100%, 0 82%, 0 9%);
 }

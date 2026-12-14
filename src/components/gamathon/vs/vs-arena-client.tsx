@@ -33,6 +33,7 @@ import {
   type TournamentState,
 } from "./types";
 import { VsBracket } from "./vs-bracket";
+import { VsCurtainProvider, useVsCurtain } from "./vs-curtain";
 import { VsDirector } from "./vs-director";
 import { VsStage } from "./vs-stage";
 
@@ -57,13 +58,25 @@ interface ApiTournamentResponse {
   cleanStage?: boolean;
 }
 
-export function VsArenaClient({
+export function VsArenaClient(props: {
+  eventInfo: GamathonEventInfo;
+  tournaments: ChapterEvent[];
+}) {
+  return (
+    <VsCurtainProvider>
+      <VsArena {...props} />
+    </VsCurtainProvider>
+  );
+}
+
+function VsArena({
   eventInfo,
   tournaments,
 }: {
   eventInfo: GamathonEventInfo;
   tournaments: ChapterEvent[];
 }) {
+  const curtain = useVsCurtain();
   const searchParams = useSearchParams();
   const queryKey = searchParams.toString();
   const games = useMemo(() => buildGameOptions(tournaments), [tournaments]);
@@ -85,6 +98,7 @@ export function VsArenaClient({
   );
   const [view, setView] = useState<"stage" | "bracket">(initialParsed.view);
   const [phase, setPhase] = useState<StagePhase>("intro");
+  const [showWalkout, setShowWalkout] = useState(true);
   const [playNonce, setPlayNonce] = useState(1);
   const [countdownNonce, setCountdownNonce] = useState(0);
   const [directorOpen, setDirectorOpen] = useState(false);
@@ -94,11 +108,14 @@ export function VsArenaClient({
   const [hydrated, setHydrated] = useState(false);
 
   const hintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const prevQueryKeyRef = useRef(queryKey);
 
   // Hydrate via GET /api/gamathon/vs (or custom ?api= endpoint) when query params exist,
   // or restore the last saved tournament from localStorage when opened bare.
   useEffect(() => {
     let cancelled = false;
+    const queryChanged = prevQueryKeyRef.current !== queryKey;
+    prevQueryKeyRef.current = queryKey;
     const params = new URLSearchParams(queryKey);
     const customApi = params.get("api")?.trim();
 
@@ -125,6 +142,11 @@ export function VsArenaClient({
           }
           if (typeof payload.cleanStage === "boolean") {
             setCleanStage(payload.cleanStage);
+          }
+          if (queryChanged || customApi) {
+            setShowWalkout(true);
+            setPhase("intro");
+            setPlayNonce((n) => n + 1);
           }
         } catch {
           // Fallback to synchronous initialParsed state already rendered
@@ -225,24 +247,62 @@ export function VsArenaClient({
     Boolean(activeMatch.winner) &&
     (!activeMatch.nextMatchId || tournament.matches.length === 1);
 
+  // Every change of screen goes through the shared curtain: it closes, the state
+  // swaps while nothing can be seen, and the new screen is revealed.
   const triggerReplay = useCallback(() => {
-    setView("stage");
-    setPhase("intro");
-    setPlayNonce((n) => n + 1);
-  }, []);
+    curtain.sweep(() => {
+      setView("stage");
+      setShowWalkout(true);
+      setPhase("intro");
+      setPlayNonce((n) => n + 1);
+    });
+  }, [curtain]);
 
   const triggerCountdown = useCallback(() => {
-    setView("stage");
+    curtain.sweep(() => {
+      setView("stage");
+      setShowWalkout(false);
+      setPhase("countdown");
+      setCountdownNonce((n) => n + 1);
+    });
+  }, [curtain]);
+
+  const skipToLive = useCallback(() => {
+    curtain.sweep(() => {
+      setShowWalkout(false);
+      setPhase("live");
+    });
+  }, [curtain]);
+
+  const showBracketView = useCallback(() => {
+    curtain.sweep(() => setView("bracket"));
+  }, [curtain]);
+
+  const toggleBracketView = useCallback(() => {
+    curtain.sweep(() => setView((v) => (v === "bracket" ? "stage" : "bracket")));
+  }, [curtain]);
+
+  const handleWalkoutHandoff = useCallback(() => {
     setPhase("countdown");
     setCountdownNonce((n) => n + 1);
   }, []);
 
-  const launchMatch = useCallback((matchId: string) => {
-    setActiveMatchId(matchId);
-    setView("stage");
-    setPhase("intro");
-    setPlayNonce((n) => n + 1);
+  const handleWalkoutComplete = useCallback(() => {
+    setShowWalkout(false);
   }, []);
+
+  const launchMatch = useCallback(
+    (matchId: string) => {
+      curtain.sweep(() => {
+        setActiveMatchId(matchId);
+        setView("stage");
+        setShowWalkout(true);
+        setPhase("intro");
+        setPlayNonce((n) => n + 1);
+      });
+    },
+    [curtain]
+  );
 
   const toggleCleanStage = useCallback(() => {
     setCleanStage((prev) => {
@@ -343,17 +403,20 @@ export function VsArenaClient({
       const nextS2 = side === "p2" ? activeMatch.score2 + 1 : activeMatch.score2;
 
       if ((side === "p1" && nextS1 >= needed) || (side === "p2" && nextS2 >= needed)) {
-        setTournament((prev) => {
-          const scored: TournamentState = {
-            ...prev,
-            matches: prev.matches.map((m) =>
-              m.id === activeMatch.id
-                ? { ...m, score1: nextS1, score2: nextS2 }
-                : m
-            ),
-          };
-          return recordMatchWinner(scored, activeMatch.id, side);
-        });
+        // The deciding point: the result screen is revealed by the curtain.
+        curtain.sweep(() =>
+          setTournament((prev) => {
+            const scored: TournamentState = {
+              ...prev,
+              matches: prev.matches.map((m) =>
+                m.id === activeMatch.id
+                  ? { ...m, score1: nextS1, score2: nextS2 }
+                  : m
+              ),
+            };
+            return recordMatchWinner(scored, activeMatch.id, side);
+          })
+        );
       } else {
         setTournament((prev) => ({
           ...prev,
@@ -365,53 +428,69 @@ export function VsArenaClient({
         }));
       }
     },
-    [activeMatch.bestOf, activeMatch.id, activeMatch.score1, activeMatch.score2]
+    [
+      activeMatch.bestOf,
+      activeMatch.id,
+      activeMatch.score1,
+      activeMatch.score2,
+      curtain,
+    ]
   );
 
   const handleDeclareWinner = useCallback(
     (side: "p1" | "p2") => {
-      setTournament((prev) => recordMatchWinner(prev, activeMatch.id, side));
+      curtain.sweep(() =>
+        setTournament((prev) => recordMatchWinner(prev, activeMatch.id, side))
+      );
     },
-    [activeMatch.id]
+    [activeMatch.id, curtain]
   );
 
   const handleResetMatchResult = useCallback(() => {
-    setTournament((prev) => ({
-      ...prev,
-      champion: !activeMatch.nextMatchId ? null : prev.champion,
-      matches: prev.matches.map((m) =>
-        m.id === activeMatch.id
-          ? {
-              ...m,
-              score1: 0,
-              score2: 0,
-              winner: null,
-              status:
-                isNamedPlayer(m.p1.name) && isNamedPlayer(m.p2.name)
-                  ? "ready"
-                  : "pending",
-            }
-          : m
-      ),
-    }));
-    setPhase("lockup");
-  }, [activeMatch.id, activeMatch.nextMatchId]);
+    curtain.sweep(() => {
+      setTournament((prev) => ({
+        ...prev,
+        champion: !activeMatch.nextMatchId ? null : prev.champion,
+        matches: prev.matches.map((m) =>
+          m.id === activeMatch.id
+            ? {
+                ...m,
+                score1: 0,
+                score2: 0,
+                winner: null,
+                status:
+                  isNamedPlayer(m.p1.name) && isNamedPlayer(m.p2.name)
+                    ? "ready"
+                    : "pending",
+              }
+            : m
+        ),
+      }));
+      setView("stage");
+      setShowWalkout(true);
+      setPhase("intro");
+      setPlayNonce((n) => n + 1);
+    });
+  }, [activeMatch.id, activeMatch.nextMatchId, curtain]);
 
   const handleCreateBracket = useCallback(
     (players: string[], title: string) => {
-      const nextBracket = buildKnockoutBracket({
-        title,
-        gameSlug: activeGame.slug,
-        bestOf: activeMatch.bestOf,
-        players,
+      curtain.sweep(() => {
+        const nextBracket = buildKnockoutBracket({
+          title,
+          gameSlug: activeGame.slug,
+          bestOf: activeMatch.bestOf,
+          players,
+        });
+        setTournament(nextBracket);
+        setActiveMatchId(resolveMatchByIdOrIndex(nextBracket.matches, null).id);
+        setView(nextBracket.matches.length > 1 ? "bracket" : "stage");
+        setShowWalkout(true);
+        setPhase("intro");
+        setPlayNonce((n) => n + 1);
       });
-      setTournament(nextBracket);
-      setActiveMatchId(resolveMatchByIdOrIndex(nextBracket.matches, null).id);
-      setView(nextBracket.matches.length > 1 ? "bracket" : "stage");
-      setPhase("intro");
-      setPlayNonce((n) => n + 1);
     },
-    [activeGame.slug, activeMatch.bestOf]
+    [activeGame.slug, activeMatch.bestOf, curtain]
   );
 
   const handleCopyShareLink = useCallback(async (): Promise<boolean> => {
@@ -431,12 +510,14 @@ export function VsArenaClient({
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
+      // A held key would restart the curtain over and over.
+      if (e.repeat) return;
 
       if (e.key === "Escape") {
         if (directorOpen) {
           setDirectorOpen(false);
-        } else if (phase === "countdown" || phase === "live") {
-          setPhase("lockup");
+        } else if (phase === "intro" || phase === "countdown") {
+          skipToLive();
         } else if (cleanStage) {
           setCleanStage(false);
         }
@@ -454,7 +535,7 @@ export function VsArenaClient({
         triggerCountdown();
       } else if (key === "b" && isTournament) {
         e.preventDefault();
-        setView((v) => (v === "bracket" ? "stage" : "bracket"));
+        toggleBracketView();
       } else if (key === "e") {
         e.preventDefault();
         setCleanStage(false);
@@ -479,6 +560,8 @@ export function VsArenaClient({
     handleSwapSides,
     isTournament,
     phase,
+    skipToLive,
+    toggleBracketView,
     toggleCleanStage,
     toggleFullscreen,
     triggerCountdown,
@@ -515,13 +598,16 @@ export function VsArenaClient({
             playNonce={playNonce}
             countdownNonce={countdownNonce}
             phase={phase}
+            showWalkout={showWalkout}
             onPhaseChange={setPhase}
+            onWalkoutHandoff={handleWalkoutHandoff}
+            onWalkoutComplete={handleWalkoutComplete}
             cleanStage={cleanStage}
             isGrandFinalWinner={isGrandFinalWinner}
           />
 
           {!cleanStage ? (
-            <div className="pointer-events-none fixed inset-x-0 bottom-[66px] z-40 flex justify-center px-3 sm:bottom-[76px]">
+            <div className="pointer-events-none fixed inset-x-0 bottom-[66px] z-[45] flex justify-center px-3 sm:bottom-[76px]">
               <div
                 role="toolbar"
                 aria-label="Stage playback controls"
@@ -530,7 +616,7 @@ export function VsArenaClient({
                 {isTournament ? (
                   <button
                     type="button"
-                    onClick={() => setView("bracket")}
+                    onClick={showBracketView}
                     title="Open tournament bracket (B)"
                     className="gamathon-vs-control-btn inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-white/20 bg-white/8 px-3 text-xs font-bold text-white hover:border-[#ffc2a9] hover:text-[#ffc2a9]"
                   >
@@ -610,10 +696,12 @@ export function VsArenaClient({
 
                     <button
                       type="button"
-                      onClick={() => setPhase("lockup")}
-                      className="gamathon-vs-control-btn inline-flex h-9 shrink-0 cursor-pointer items-center rounded-full border border-white/20 bg-white/8 px-3 text-xs font-bold text-white hover:border-white"
+                      onClick={triggerReplay}
+                      title="Replay walkout and countdown (Space)"
+                      className="gamathon-vs-control-btn inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-white/20 bg-white/8 px-3 text-xs font-bold text-white hover:border-white"
                     >
-                      Show VS
+                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Replay</span>
                     </button>
                   </>
                 ) : (
@@ -621,7 +709,7 @@ export function VsArenaClient({
                     <button
                       type="button"
                       onClick={triggerReplay}
-                      title="Replay face-off (Space)"
+                      title="Replay walkout and countdown (Space)"
                       className="gamathon-vs-control-btn inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-white px-3 text-xs font-extrabold text-[#18104a] hover:bg-[#ffc2a9] sm:px-3.5"
                     >
                       <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -631,16 +719,18 @@ export function VsArenaClient({
                     <button
                       type="button"
                       onClick={
-                        phase === "countdown"
-                          ? () => setPhase("lockup")
-                          : triggerCountdown
+                        phase === "countdown" ? skipToLive : triggerCountdown
                       }
-                      title="Start 3-2-1 match countdown (G)"
+                      title={
+                        phase === "countdown"
+                          ? "Skip straight to live VS stage (Esc)"
+                          : "Run 3-2-1 match countdown (G)"
+                      }
                       className="gamathon-vs-control-btn inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[#ff2e88] px-3.5 text-xs font-extrabold text-white shadow-[0_4px_16px_rgba(255,46,136,0.45)] hover:bg-[#ff4697]"
                     >
                       <Timer className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>
-                        {phase === "countdown" ? "Show VS" : "Start match"}
+                        {phase === "countdown" ? "Skip to live" : "Countdown"}
                       </span>
                     </button>
                   </>
@@ -699,7 +789,7 @@ export function VsArenaClient({
               </div>
             </div>
           ) : (
-            <div className="group fixed bottom-[72px] right-4 z-40">
+            <div className="group fixed bottom-[72px] right-4 z-[45]">
               <button
                 type="button"
                 onClick={toggleCleanStage}

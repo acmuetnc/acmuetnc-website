@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import gsap from "gsap";
 import { Trophy } from "lucide-react";
 import { AcmLogo } from "@/components/acm-logo";
@@ -16,6 +16,7 @@ import ShinyText from "@/components/reactbits/ShinyText";
 import type { GamathonEventInfo } from "@/data/events";
 import { Chevrons, Confetti, SIDE, Ticker, WordWall } from "./vs-fx";
 import { NameLockup, PlayerCard } from "./vs-player-card";
+import { CURTAIN_CLEAR, CURTAIN_COVER, useVsCurtain } from "./vs-curtain";
 import { VsWalkout } from "./vs-walkout";
 import {
   type StagePhase,
@@ -33,7 +34,10 @@ interface VsStageProps {
   playNonce: number;
   countdownNonce: number;
   phase: StagePhase;
+  showWalkout: boolean;
   onPhaseChange: (phase: StagePhase) => void;
+  onWalkoutHandoff: () => void;
+  onWalkoutComplete: () => void;
   cleanStage: boolean;
   isGrandFinalWinner: boolean;
 }
@@ -95,10 +99,15 @@ export function VsStage({
   playNonce,
   countdownNonce,
   phase,
+  showWalkout,
   onPhaseChange,
+  onWalkoutHandoff,
+  onWalkoutComplete,
   isGrandFinalWinner,
 }: VsStageProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const curtain = useVsCurtain();
+  const countdownOverlayRef = useRef<HTMLDivElement | null>(null);
   const countdownStepRef = useRef<HTMLDivElement | null>(null);
   const introTlRef = useRef<gsap.core.Timeline | null>(null);
   const countdownTlRef = useRef<gsap.core.Timeline | null>(null);
@@ -107,6 +116,11 @@ export function VsStage({
   useEffect(() => {
     phaseRef.current = phase;
   }, [phase]);
+
+  const showWalkoutRef = useRef(showWalkout);
+  useEffect(() => {
+    showWalkoutRef.current = showWalkout;
+  }, [showWalkout]);
 
   // A finished match opens straight on the result, with no walkout to wait for.
   const winnerRef = useRef(match.winner);
@@ -138,9 +152,8 @@ export function VsStage({
   const winnerName =
     match.winner === "p1" ? p1Name : match.winner === "p2" ? p2Name : null;
 
-  // Pre-match sequence. The walkout plays first; when its wipe starts it kicks
-  // this timeline off (see startStage) so the split screen builds in underneath
-  // the wipe instead of appearing after it.
+  // VS playing-screen reveal timeline. Stays paused during Walkout -> Countdown,
+  // then plays smoothly as the countdown's final battle cry clears into live play.
   useEffect(() => {
     const root = stageRef.current;
     if (!root) return;
@@ -172,10 +185,8 @@ export function VsStage({
       const sticker = q("[data-vs-sticker]");
       const ribbon = q("[data-vs-ribbon]");
 
-      // A finished match has no walkout, so its sequence plays straight away.
-      const waitForWalkout = !winnerRef.current;
-
-      onPhaseChangeRef.current("intro");
+      // A finished match has no walkout/countdown, so its chrome appears right away.
+      const waitForGameStart = !winnerRef.current && showWalkoutRef.current;
 
       if (prefersReducedMotion) {
         gsap.set(
@@ -199,10 +210,7 @@ export function VsStage({
         );
 
         const reducedTl = gsap.timeline({
-          paused: waitForWalkout,
-          onComplete: () => {
-            if (phaseRef.current === "intro") onPhaseChangeRef.current("lockup");
-          },
+          paused: waitForGameStart,
         });
 
         reducedTl
@@ -252,30 +260,26 @@ export function VsStage({
       // One easing family throughout: everything decelerates into place, nothing overshoots.
       const tl = gsap.timeline({
         defaults: { ease: "power3.out" },
-        paused: waitForWalkout,
-        onComplete: () => {
-          // Don't yank the screen back if the countdown already started.
-          if (phaseRef.current === "intro") onPhaseChangeRef.current("lockup");
-        },
+        paused: waitForGameStart,
       });
 
-      tl.to(backdrops, { scale: 1, opacity: 1, duration: 1.2, ease: "power2.out" }, 0)
+      tl.to(backdrops, { scale: 1, opacity: 1, duration: 1.1, ease: "power2.out" }, 0)
         // Broadcast chrome
-        .to(header, { opacity: 1, yPercent: 0, duration: 0.5 }, 0.2)
-        .to(scorebug, { opacity: 1, yPercent: 0, duration: 0.5 }, 0.28)
-        .to(rift, { opacity: 1, scaleY: 1, duration: 0.55 }, 0.3)
-        // Player 1 (revealed first by the left-to-right wipe), then Player 2
-        .to(p1Plate, { opacity: 1, xPercent: 0, duration: 0.6 }, 0.3)
-        .to(p1Items, { opacity: 1, x: 0, duration: 0.5, stagger: 0.06 }, 0.42)
-        .to(p2Plate, { opacity: 1, xPercent: 0, duration: 0.6 }, 0.4)
-        .to(p2Items, { opacity: 1, x: 0, duration: 0.5, stagger: 0.06 }, 0.52)
+        .to(header, { opacity: 1, yPercent: 0, duration: 0.48 }, 0.08)
+        .to(scorebug, { opacity: 1, yPercent: 0, duration: 0.48 }, 0.14)
+        .to(rift, { opacity: 1, scaleY: 1, duration: 0.5 }, 0.14)
+        // Both players converge into the live VS playing screen
+        .to(p1Plate, { opacity: 1, xPercent: 0, duration: 0.56 }, 0.16)
+        .to(p1Items, { opacity: 1, x: 0, duration: 0.48, stagger: 0.06 }, 0.28)
+        .to(p2Plate, { opacity: 1, xPercent: 0, duration: 0.56 }, 0.22)
+        .to(p2Items, { opacity: 1, x: 0, duration: 0.48, stagger: 0.06 }, 0.34)
         // Gamathon shards converge, then the VS mark settles between the players
-        .to(shardL, { opacity: 0.96, x: 0, y: 0, duration: 0.6 }, 0.75)
-        .to(shardR, { opacity: 0.96, x: 0, y: 0, duration: 0.6 }, 0.8)
-        .to(vsShield, { opacity: 1, scale: 1, duration: 0.5 }, 0.78)
-        .to(vsText, { opacity: 1, scale: 1, duration: 0.5 }, 0.8)
-        .to(sticker, { opacity: 1, scale: 1, duration: 0.5 }, 1.0)
-        .to(ribbon, { opacity: 1, yPercent: 0, duration: 0.5 }, 1.05);
+        .to(shardL, { opacity: 0.96, x: 0, y: 0, duration: 0.55 }, 0.52)
+        .to(shardR, { opacity: 0.96, x: 0, y: 0, duration: 0.55 }, 0.56)
+        .to(vsShield, { opacity: 1, scale: 1, duration: 0.48 }, 0.54)
+        .to(vsText, { opacity: 1, scale: 1, duration: 0.48 }, 0.56)
+        .to(sticker, { opacity: 1, scale: 1, duration: 0.46 }, 0.72)
+        .to(ribbon, { opacity: 1, yPercent: 0, duration: 0.46 }, 0.76);
 
       introTlRef.current = tl;
     }, root);
@@ -286,13 +290,18 @@ export function VsStage({
     };
   }, [playNonce, match.id]);
 
-  // Called by the walkout the moment its wipe starts.
-  const startStage = () => {
-    const tl = introTlRef.current;
-    if (tl && tl.paused() && tl.progress() < 1) tl.play();
-  };
+  // Safeguard: whenever we enter live play (or winner view) directly — e.g. skipping
+  // countdown with Esc or hitting Rematch — ensure the VS stage timeline has played.
+  useEffect(() => {
+    if (phase === "live" || phase === "lockup" || Boolean(winnerName)) {
+      const tl = introTlRef.current;
+      if (tl && tl.paused() && tl.progress() < 1) {
+        tl.play();
+      }
+    }
+  }, [phase, winnerName]);
 
-  // Match-Start 3-2-1-GO Countdown Sequence
+  // Match-Start 3-2-1-GO Countdown Sequence -> transitions seamlessly into the live VS playing screen
   useEffect(() => {
     if (phase !== "countdown" || countdownNonce === 0) {
       countdownTlRef.current?.kill();
@@ -301,15 +310,22 @@ export function VsStage({
     }
 
     const stepNode = countdownStepRef.current;
+    const overlayNode = countdownOverlayRef.current;
     if (!stepNode) return;
 
     countdownTlRef.current?.kill();
-    // Snap a still-running intro to its final frame so it is ready underneath.
-    introTlRef.current?.delay(0).progress(1, true);
+
+    if (overlayNode) {
+      gsap.set(overlayNode, { opacity: 1, scale: 1 });
+    }
 
     const prefersReducedMotion =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // Let the curtain start opening before "3" lands, whether we came from the
+    // walkout or straight from live play.
+    const startOffset = prefersReducedMotion ? 0 : 0.24;
 
     const tl = gsap.timeline({
       onComplete: () => {
@@ -320,7 +336,7 @@ export function VsStage({
     const steps: readonly (3 | 2 | 1)[] = [3, 2, 1];
 
     steps.forEach((num, idx) => {
-      const at = idx * 0.88;
+      const at = startOffset + idx * 0.88;
       tl.call(
         () => {
           setCountdownAccent("num");
@@ -351,7 +367,7 @@ export function VsStage({
       }
     });
 
-    const goAt = steps.length * 0.88;
+    const goAt = startOffset + steps.length * 0.88;
     tl.call(
       () => {
         setCountdownAccent("go");
@@ -361,20 +377,57 @@ export function VsStage({
       goAt
     );
 
+    const exitAt = goAt + 1.05;
+
     if (prefersReducedMotion) {
       tl.fromTo(
         stepNode,
         { opacity: 0 },
         { opacity: 1, duration: 0.2, ease: "power2.out" },
         goAt + 0.02
-      ).to(stepNode, { opacity: 1, duration: 1.1 }, goAt + 0.25);
+      );
     } else {
       tl.fromTo(
         stepNode,
         { opacity: 0, scale: 1.2 },
         { opacity: 1, scale: 1, duration: 0.35, ease: "power3.out" },
         goAt + 0.02
-      ).to(stepNode, { opacity: 1, duration: 1.05 }, goAt + 0.36);
+      );
+    }
+
+    // Hand over to the live VS screen: the curtain closes over the countdown, the
+    // countdown goes away and the live stage starts building underneath, then the
+    // curtain opens on it. It is the same sweep as every other transition.
+    const playLiveIntro = () => {
+      const introTl = introTlRef.current;
+      if (introTl && introTl.paused() && introTl.progress() < 1) {
+        introTl.play(0);
+      }
+    };
+
+    if (prefersReducedMotion) {
+      tl.call(playLiveIntro, undefined, exitAt);
+      if (overlayNode) {
+        tl.to(
+          overlayNode,
+          { opacity: 0, duration: 0.24, ease: "power2.out" },
+          exitAt
+        );
+      }
+    } else {
+      const sweepAt = goAt + 0.7;
+      const coverAt = sweepAt + CURTAIN_COVER;
+      tl.call(() => curtain.sweep(undefined, { soft: true }), undefined, sweepAt)
+        .call(
+          () => {
+            if (overlayNode) gsap.set(overlayNode, { opacity: 0 });
+            playLiveIntro();
+          },
+          undefined,
+          coverAt
+        )
+        // Keeps the timeline (and so the switch to "live") until the curtain has cleared.
+        .to({}, { duration: CURTAIN_CLEAR }, coverAt);
     }
 
     countdownTlRef.current = tl;
@@ -382,10 +435,16 @@ export function VsStage({
     return () => {
       tl.kill();
     };
-  }, [phase, countdownNonce]);
+  }, [phase, countdownNonce, curtain]);
 
-  const overlayOpen =
-    phase === "countdown" || phase === "live" || Boolean(winnerName);
+  const isCountdown = phase === "countdown" && !winnerName;
+  const isWinnerOverlay = Boolean(winnerName);
+  // 3-2-1 is the biggest type on the stage, so it takes the Gamathon face. That
+  // face is ~0.95em per glyph, so the battle cry is sized to always fit.
+  const countdownFontSize =
+    countdownAccent === "go"
+      ? `min(24vh, ${(88 / (Math.max(3, countdownLabel.length) * 0.95)).toFixed(2)}vw)`
+      : "52vh";
   const headline = [
     game.name,
     match.round || "Showdown",
@@ -399,15 +458,65 @@ export function VsStage({
       ref={stageRef}
       className="relative flex h-svh w-full flex-col overflow-hidden bg-[#0a0624] text-white select-none"
     >
-        {phase === "intro" && !winnerName && (
+        {showWalkout && !winnerName && (
           <VsWalkout
             key={`walkout-${playNonce}-${match.id}`}
             match={match}
             game={game}
             p1Name={p1Name}
             p2Name={p2Name}
-            onHandoff={startStage}
+            onHandoff={onWalkoutHandoff}
+            onComplete={onWalkoutComplete}
           />
+        )}
+
+        {/* ================= FULL-BLEED 3-2-1-GO COUNTDOWN SCREEN ================= */}
+        {isCountdown && (
+          <div
+            ref={countdownOverlayRef}
+            role="status"
+            aria-live="assertive"
+            className="fixed inset-0 z-40 flex flex-col items-center justify-center overflow-hidden bg-[#0b0726] px-4 will-change-transform"
+          >
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-90">
+              <LightTunnel
+                cableColor="#7938b9"
+                pulseColor="#ff2e88"
+                speed={0.8}
+                pulseSpeed={4}
+                mouseInteraction={false}
+                clickSurge={false}
+                dpr={1}
+              />
+            </div>
+
+            <div className="pointer-events-none absolute inset-x-0 top-0 -skew-y-1 bg-[#ff2e88] py-1">
+              <Ticker items={headline} speed={140} className="gm-condensed text-[4.5vh] text-white" />
+            </div>
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 skew-y-1 bg-[#2563eb] py-1">
+              <Ticker items={headline} speed={140} direction="right" className="gm-condensed text-[4.5vh] text-white" />
+            </div>
+
+            <div className="pointer-events-none absolute inset-x-[3vw] bottom-[13vh] flex items-end justify-between gap-8">
+              <div className="max-w-[36vw]">
+                <NameLockup side="p1" name={p1Name} maxVw={6} maxVh={11} widthVw={32} />
+              </div>
+              <div className="max-w-[36vw]">
+                <NameLockup side="p2" name={p2Name} maxVw={6} maxVh={11} widthVw={32} />
+              </div>
+            </div>
+
+            <div className="relative flex items-center justify-center">
+              <div ref={countdownStepRef} className="will-change-transform">
+                <span
+                  className="gm-gamathon gamathon-sunset-text block px-[0.1em] text-center leading-none"
+                  style={{ fontSize: countdownFontSize }}
+                >
+                  {countdownLabel}
+                </span>
+              </div>
+            </div>
+          </div>
         )}
 
         <div className="relative flex h-full w-full flex-col">
@@ -494,12 +603,26 @@ export function VsStage({
                   {tournamentTitle}
                 </span>
               )}
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#ff2e88]/50 bg-[#ff2e88]/15 px-3 py-1 font-mono text-[11px] font-bold text-white">
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[11px] font-bold ${
+                  winnerName
+                    ? "border-[#fdb913]/60 bg-[#fdb913]/15 text-[#fde68a]"
+                    : phase === "live"
+                      ? "border-[#10b981]/60 bg-[#10b981]/18 text-[#a7f3d0]"
+                      : "border-[#ff2e88]/50 bg-[#ff2e88]/15 text-white"
+                }`}
+              >
                 <span
                   aria-hidden="true"
-                  className="gamathon-vs-live-pulse h-2 w-2 rounded-full bg-[#ff2e88]"
+                  className={`gamathon-vs-live-pulse h-2 w-2 rounded-full ${
+                    winnerName
+                      ? "bg-[#fdb913]"
+                      : phase === "live"
+                        ? "bg-[#10b981]"
+                        : "bg-[#ff2e88]"
+                  }`}
                 />
-                Live
+                {winnerName ? "Final" : phase === "live" ? "Match live" : "Live"}
               </span>
             </div>
           </header>
@@ -846,44 +969,28 @@ export function VsStage({
               </div>
             </div>
 
-            {/* ================= 3-2-1 COUNTDOWN / LIVE SCOREBOARD / WINNER OVERLAY ================= */}
-            {overlayOpen && (
+            {/* ================= WINNER OVERLAY ================= */}
+            {isWinnerOverlay && winnerName && match.winner && (
               <div
                 role="status"
                 aria-live="assertive"
                 className="absolute inset-0 z-40 flex flex-col items-center justify-center overflow-hidden bg-[#0b0726] px-4"
               >
-                <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-                  {winnerName ? (
-                    <div className="absolute inset-0 opacity-80">
-                      <PrismaticBurst
-                        colors={
-                          match.winner === "p2"
-                            ? ["#38bdf8", "#7938b9", "#ffffff"]
-                            : ["#ff2e88", "#7938b9", "#ffc2a9"]
-                        }
-                        intensity={1.8}
-                        speed={0.6}
-                        rayCount={24}
-                        mouseInteraction={false}
-                        clickBurst={false}
-                        resolution={0.4}
-                        dpr={1}
-                      />
-                    </div>
-                  ) : (
-                    <div className={`absolute inset-0 ${phase === "live" ? "opacity-35" : "opacity-90"}`}>
-                      <LightTunnel
-                        cableColor="#7938b9"
-                        pulseColor="#ff2e88"
-                        speed={phase === "live" ? 0.15 : 0.8}
-                        pulseSpeed={phase === "live" ? 1.2 : 4}
-                        mouseInteraction={false}
-                        clickSurge={false}
-                        dpr={1}
-                      />
-                    </div>
-                  )}
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-80">
+                  <PrismaticBurst
+                    colors={
+                      match.winner === "p2"
+                        ? ["#38bdf8", "#7938b9", "#ffffff"]
+                        : ["#ff2e88", "#7938b9", "#ffc2a9"]
+                    }
+                    intensity={1.8}
+                    speed={0.6}
+                    rayCount={24}
+                    mouseInteraction={false}
+                    clickBurst={false}
+                    resolution={0.4}
+                    dpr={1}
+                  />
                 </div>
 
                 <div className="pointer-events-none absolute inset-x-0 top-0 -skew-y-1 bg-[#ff2e88] py-1">
@@ -893,46 +1000,29 @@ export function VsStage({
                   <Ticker items={headline} speed={140} direction="right" className="gm-condensed text-[4.5vh] text-white" />
                 </div>
 
-                {phase === "countdown" ? (
-                  <>
-                    <div className="absolute inset-x-[3vw] bottom-[13vh] flex items-end justify-between gap-8">
-                      <div className="max-w-[36vw]">
-                        <NameLockup side="p1" name={p1Name} maxVw={6} maxVh={11} widthVw={32} />
-                      </div>
-                      <div className="max-w-[36vw]">
-                        <NameLockup side="p2" name={p2Name} maxVw={6} maxVh={11} widthVw={32} />
-                      </div>
-                    </div>
-                    <div className="relative flex items-center justify-center">
-                      <div ref={countdownStepRef} className="will-change-transform">
-                        <span
-                          className={`gm-condensed gamathon-sunset-text block px-[0.1em] text-center leading-none ${
-                            countdownAccent === "go"
-                              ? "text-[clamp(5rem,17vw,22rem)]"
-                              : "text-[62vh]"
-                          }`}
-                        >
-                          {countdownLabel}
-                        </span>
-                      </div>
-                    </div>
-                  </>
-                ) : winnerName && match.winner ? (
-                  <div className="relative flex w-full items-center justify-center gap-[4vw] px-[3vw]">
-                    <PlayerCard
-                      side={match.winner}
-                      name={winnerName}
-                      photoUrl={match[match.winner].photoUrl}
-                      seed={match[match.winner].seed}
-                      gameName={game.name}
-                      gameImage={game.image}
-                      className="hidden h-[56vh] shrink-0 md:block"
-                    />
-                    <div className="flex min-w-0 flex-col items-center gap-[2.5vh] text-center">
-                      <span className="gm-condensed inline-flex -skew-x-6 items-center gap-4 bg-[#fdb913] px-8 py-2 text-[5vh] text-[#1a1200]">
-                        <Trophy className="h-[4vh] w-[4vh]" aria-hidden="true" />
-                        {isGrandFinalWinner ? "Tournament champion" : "Match winner"}
-                      </span>
+                <div className="relative flex w-full items-center justify-center gap-[4vw] px-[3vw]">
+                  <PlayerCard
+                    side={match.winner}
+                    name={winnerName}
+                    photoUrl={match[match.winner].photoUrl}
+                    seed={match[match.winner].seed}
+                    gameName={game.name}
+                    gameImage={game.image}
+                    className="hidden h-[56vh] shrink-0 md:block"
+                  />
+                  <div className="flex min-w-0 flex-col items-center gap-[2.5vh] text-center">
+                    <span className="gm-condensed inline-flex -skew-x-6 items-center gap-4 bg-[#fdb913] px-8 py-2 text-[5vh] text-[#1a1200]">
+                      <Trophy className="h-[4vh] w-[4vh]" aria-hidden="true" />
+                      {isGrandFinalWinner ? "Tournament champion" : "Match winner"}
+                    </span>
+                    <div
+                      className="flex max-w-full min-w-0 justify-center"
+                      style={
+                        {
+                          "--gm-winner-size": `min(13vh, ${(54 / (Math.max(6, winnerName.length) * 0.95)).toFixed(2)}vw)`,
+                        } as CSSProperties
+                      }
+                    >
                       <BlurText
                         key={`winner-${match.id}-${winnerName}`}
                         text={winnerName.toUpperCase()}
@@ -943,64 +1033,25 @@ export function VsStage({
                         delay={38}
                         stepDuration={0.35}
                         color="#ffffff"
-                        className="gm-condensed justify-center text-[min(16vh,8vw)] leading-[0.95] drop-shadow-[0_10px_0_rgba(18,11,59,0.92)]"
+                        className="gm-gamathon justify-center text-[length:var(--gm-winner-size)] leading-[1.05] drop-shadow-[0_10px_0_rgba(18,11,59,0.92)]"
                       />
-                      <ShinyText
-                        text={`${game.name}${match.round ? ` · ${match.round}` : ""}`}
-                        color="#ffc2a9"
-                        shineColor="#ffffff"
-                        speed={2.4}
-                        className="gm-condensed text-[5vh]"
-                      />
-                      {showSeries && (
-                        <p className="gm-condensed tabular-data text-[4.5vh] text-white/85">
-                          {p1Name} {match.score1} – {match.score2} {p2Name}
-                        </p>
-                      )}
                     </div>
+                    <ShinyText
+                      text={`${game.name}${match.round ? ` · ${match.round}` : ""}`}
+                      color="#ffc2a9"
+                      shineColor="#ffffff"
+                      speed={2.4}
+                      className="gm-condensed text-[5vh]"
+                    />
+                    {showSeries && (
+                      <p className="gm-condensed tabular-data text-[4.5vh] text-white/85">
+                        {p1Name} {match.score1} – {match.score2} {p2Name}
+                      </p>
+                    )}
                   </div>
-                ) : (
-                  <div className="relative w-full max-w-[88vw]">
-                    <div className="mb-[4vh] flex justify-center">
-                      <span className="gm-condensed inline-flex items-center gap-3 bg-[#10b981] px-8 py-1 text-[4.5vh] text-[#03170f]">
-                        <span className="gamathon-vs-live-pulse h-4 w-4 rounded-full bg-[#03170f]" />
-                        Match live · Best of {match.bestOf}
-                      </span>
-                    </div>
+                </div>
 
-                    <ElectricBorder
-                      color="#ff2e88"
-                      glowColor="#38bdf8"
-                      speed={1.0}
-                      chaos={0.14}
-                      strands={2}
-                      arcs={2}
-                      thickness={2.4}
-                      borderRadius={16}
-                      interactive={false}
-                      className="rounded-2xl"
-                    >
-                      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center overflow-hidden rounded-2xl bg-[#120b3b]/96">
-                        {(["p1", "score", "p2"] as const).map((slot) =>
-                          slot === "score" ? (
-                            <div key={slot} className="flex items-center gap-[1.5vw] border-x border-white/15 bg-[#0b0726] px-[3vw] py-[6vh] font-mono">
-                              <Counter value={match.score1} fontSize="min(22vh, 11vw)" fontWeight={800} textColor="#ffc2a9" duration={0.52} bounce={0} motionBlur={false} intro={false} />
-                              <span className="text-[8vh] font-extrabold text-white/35">–</span>
-                              <Counter value={match.score2} fontSize="min(22vh, 11vw)" fontWeight={800} textColor="#93c5fd" duration={0.52} bounce={0} motionBlur={false} intro={false} />
-                            </div>
-                          ) : (
-                            <div key={slot} className="flex flex-col items-center gap-[3vh] px-[2vw] py-[5vh]">
-                              <NameLockup side={slot} name={slot === "p1" ? p1Name : p2Name} maxVw={7} maxVh={14} widthVw={26} />
-                              <SeriesPips score={slot === "p1" ? match.score1 : match.score2} winsNeeded={winsNeeded} side={slot} />
-                            </div>
-                          )
-                        )}
-                      </div>
-                    </ElectricBorder>
-                  </div>
-                )}
-
-                {winnerName && match.winner && <Confetti side={match.winner} />}
+                <Confetti side={match.winner} />
               </div>
             )}
           </div>

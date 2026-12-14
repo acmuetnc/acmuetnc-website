@@ -230,7 +230,7 @@ export function VsDirector({
   return (
     <div
       aria-hidden={!open}
-      className={`fixed inset-0 z-50 flex justify-end transition-opacity duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] ${
+      className={`fixed inset-0 z-[60] flex justify-end transition-opacity duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] ${
         open
           ? "pointer-events-auto opacity-100"
           : "pointer-events-none opacity-0"
