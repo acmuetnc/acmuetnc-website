@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { ArrowUpRight, ExternalLink, Settings2 } from "lucide-react";
+import { ArrowUpRight, Banknote, ExternalLink, Settings2 } from "lucide-react";
 import type { GamathonConfig } from "@/lib/gamathon-config-types";
 import { formatPkr } from "@/lib/utils";
 import { getBracketMeta, getProgramMeta } from "../event-programs";
@@ -77,7 +77,20 @@ export function OverviewView({
 
   return (
     <div className="pb-28">
-      <PageHeader title="Overview" meta={today} />
+      <PageHeader
+        title="Overview"
+        meta={today}
+        actions={
+          <Btn
+            size="sm"
+            tone="primary"
+            icon={<Banknote className="h-3.5 w-3.5" />}
+            onClick={() => onNavigate("cash-desk")}
+          >
+            Cash desk
+          </Btn>
+        }
+      />
 
       {/* Action tiles */}
       <section aria-label="Needs attention" className="grid grid-cols-2 gap-px overflow-hidden rounded-[20px] border border-white/15 bg-white/15 lg:grid-cols-4">

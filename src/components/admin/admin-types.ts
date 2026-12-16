@@ -7,6 +7,7 @@ import type {
 export type AdminSection =
   | "overview"
   | "registrations"
+  | "cash-desk"
   | "gamathon"
   | "inbox"
   | "members";
@@ -14,6 +15,7 @@ export type AdminSection =
 export const ADMIN_SECTIONS: AdminSection[] = [
   "overview",
   "registrations",
+  "cash-desk",
   "gamathon",
   "inbox",
   "members",
@@ -196,6 +198,14 @@ export function matchesQuery(r: AdminRegistration, query: string): boolean {
     .join(" ")
     .toLowerCase();
   return haystack.includes(query);
+}
+
+export function isCashRegistration(
+  r: Pick<AdminRegistration, "paymentTid" | "paymentSender">
+): boolean {
+  const tid = (r.paymentTid ?? "").trim().toUpperCase();
+  const sender = (r.paymentSender ?? "").trim().toLowerCase();
+  return tid.startsWith("CASH") || sender.startsWith("cash desk");
 }
 
 export const HAIRLINE = "rgba(241,241,241,0.22)";

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
+  Banknote,
   ExternalLink,
   Loader2,
   Pencil,
@@ -64,6 +65,7 @@ interface GamathonManagerProps {
   onConfigSaved: (nextConfig: GamathonConfig, backend: string) => void;
   onNotify: (tone: "ok" | "error", text: string) => void;
   onOpenRegistrations: (gameId: string) => void;
+  onOpenCashDesk?: () => void;
 }
 
 export function GamathonManager({
@@ -74,6 +76,7 @@ export function GamathonManager({
   onConfigSaved,
   onNotify,
   onOpenRegistrations,
+  onOpenCashDesk,
 }: GamathonManagerProps) {
   const [draft, setDraft] = useState<GamathonConfig>(config);
   const [tab, setTab] = useState<Tab>("games");
@@ -291,6 +294,11 @@ export function GamathonManager({
         meta={`${info.shortDateLabel} · ${info.shortVenue}`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            {onOpenCashDesk && (
+              <Btn size="sm" tone="primary" icon={<Banknote className="h-3.5 w-3.5" />} onClick={onOpenCashDesk}>
+                Cash desk
+              </Btn>
+            )}
             <LinkBtn href="/gamathon/vs" size="sm" icon={<Sparkles className="h-3.5 w-3.5" />}>
               Match intro
             </LinkBtn>

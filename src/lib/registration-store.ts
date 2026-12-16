@@ -29,6 +29,7 @@ export interface StoredRegistrationRecord {
   paymentTid: string | null;
   paymentSender: string | null;
   proofFilePath: string | null;
+  verifiedBy?: string | null;
   reviewedAt?: string | null;
   reviewNote?: string | null;
 }
@@ -148,7 +149,7 @@ export async function findRegistration(
     paymentTid: record.paymentTid,
     paymentSender: record.paymentSender,
     hasProof: Boolean(record.proofFilePath),
-    verifiedBy: null,
+    verifiedBy: record.verifiedBy ?? null,
     verifiedAt: record.reviewedAt ?? null,
     adminNotes: record.reviewNote ?? null,
   };
@@ -220,7 +221,7 @@ export async function listAllRegistrations(): Promise<{
     paymentTid: record.paymentTid,
     paymentSender: record.paymentSender,
     hasProof: Boolean(record.proofFilePath),
-    verifiedBy: null,
+    verifiedBy: record.verifiedBy ?? null,
     verifiedAt: record.reviewedAt ?? null,
     adminNotes: record.reviewNote ?? null,
   }));

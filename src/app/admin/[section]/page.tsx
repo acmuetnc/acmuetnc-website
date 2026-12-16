@@ -5,6 +5,7 @@ import { ADMIN_SECTIONS, type AdminSection } from "@/components/admin/admin-type
 const SECTION_TITLES: Record<AdminSection, string> = {
   overview: "Overview",
   registrations: "Registrations",
+  "cash-desk": "Gamathon Cash Desk",
   gamathon: "Gamathon",
   inbox: "Inbox",
   members: "Members",

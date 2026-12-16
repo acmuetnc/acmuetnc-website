@@ -15,6 +15,7 @@ import {
 import type { Session } from "@supabase/supabase-js";
 import {
   AlertCircle,
+  Banknote,
   CheckCircle2,
   Gamepad2,
   Inbox,
@@ -48,12 +49,14 @@ import {
 import { CountPill, Kbd, cx, isTypingTarget } from "./admin-ui";
 import { OverviewView } from "./views/overview-view";
 import { RegistrationsView } from "./views/registrations-view";
+import { CashDeskView } from "./views/cash-desk-view";
 import { InboxView } from "./views/inbox-view";
 import { MembersView } from "./views/members-view";
 
 const NAV: { id: AdminSection; label: string; short: string; icon: LucideIcon }[] = [
   { id: "overview", label: "Overview", short: "Home", icon: LayoutGrid },
   { id: "registrations", label: "Registrations", short: "Regs", icon: Ticket },
+  { id: "cash-desk", label: "Cash desk", short: "Cash", icon: Banknote },
   { id: "gamathon", label: "Gamathon", short: "Gamathon", icon: Gamepad2 },
   { id: "inbox", label: "Inbox", short: "Inbox", icon: Inbox },
   { id: "members", label: "Members", short: "Members", icon: Users },
@@ -417,6 +420,7 @@ export function AdminDashboard() {
   const badges: Record<AdminSection, number> = {
     overview: 0,
     registrations: registrations.filter((r) => r.paymentStatus === "PROOF_SUBMITTED_PENDING_VERIFY").length,
+    "cash-desk": 0,
     gamathon: 0,
     inbox: inquiries.filter((i) => i.status === "OPEN").length,
     members: applications.filter((a) => a.status === "PENDING").length,
@@ -551,6 +555,29 @@ export function AdminDashboard() {
               accessToken={session.access_token}
               busyPassCode={busyPassCode}
               onReview={review}
+              onOpenCashDesk={() => go("cash-desk")}
+            />
+          )}
+          {section === "cash-desk" && (
+            <CashDeskView
+              tournaments={gamathonConfig.tournaments}
+              registrations={registrations}
+              accessToken={session.access_token}
+              adminEmail={session.user.email ?? "core-team"}
+              onCreated={(created) =>
+                setRegistrations((prev) => [
+                  created,
+                  ...prev.filter((r) => r.passCode !== created.passCode),
+                ])
+              }
+              onNotify={notify}
+              onOpenRegistrations={(gameId) =>
+                go("registrations", {
+                  program: "gamathon",
+                  bracket: gameId,
+                  status: "PAYMENT_VERIFIED",
+                })
+              }
             />
           )}
           {section === "gamathon" && (
@@ -568,6 +595,7 @@ export function AdminDashboard() {
               onOpenRegistrations={(gameId) =>
                 go("registrations", { program: "gamathon", bracket: gameId, status: "ALL" })
               }
+              onOpenCashDesk={() => go("cash-desk")}
             />
           )}
           {section === "inbox" && (
@@ -598,7 +626,7 @@ export function AdminDashboard() {
       {/* Mobile tab bar */}
       <nav
         aria-label="Admin"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-white/10 bg-[#111111]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-[7px] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-white/10 bg-[#111111]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-[7px] lg:hidden"
       >
         {NAV.map((item) => {
           const active = section === item.id;

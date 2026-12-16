@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
+  Banknote,
   Check,
   Download,
   ExternalLink,
@@ -29,6 +30,7 @@ import {
 import {
   STATUS_FILTERS,
   STATUS_META,
+  isCashRegistration,
   matchesQuery,
   tally,
   type AdminRegistration,
@@ -73,6 +75,7 @@ export interface RegistrationsViewProps {
     decision: "verify" | "decline",
     note?: string
   ) => Promise<boolean>;
+  onOpenCashDesk?: () => void;
 }
 
 type ProofCache = Record<string, { url: string | null; error: string | null }>;
@@ -97,6 +100,7 @@ export function RegistrationsView({
   accessToken,
   busyPassCode,
   onReview,
+  onOpenCashDesk,
 }: RegistrationsViewProps) {
   const [programChoice, setProgramChoice] = useState<string | null>(initial.program ?? null);
   const [bracketId, setBracketId] = useState<string>(initial.bracket ?? "ALL");
@@ -355,7 +359,9 @@ export function RegistrationsView({
 
   const copyEmails = async () => {
     try {
-      await navigator.clipboard.writeText(Array.from(new Set(visible.map((r) => r.email))).join(", "));
+      await navigator.clipboard.writeText(
+        Array.from(new Set(visible.map((r) => r.email).filter(Boolean))).join(", ")
+      );
       setCopiedEmails(true);
       setTimeout(() => setCopiedEmails(false), 1500);
     } catch {
@@ -402,6 +408,11 @@ export function RegistrationsView({
         }
         actions={
           <>
+            {onOpenCashDesk && (
+              <Btn size="sm" tone="primary" icon={<Banknote className="h-3.5 w-3.5" />} onClick={onOpenCashDesk}>
+                Cash desk
+              </Btn>
+            )}
             <Btn size="sm" icon={copiedEmails ? <Check className="h-3.5 w-3.5" /> : <Mail className="h-3.5 w-3.5" />} onClick={() => void copyEmails()} disabled={visible.length === 0}>
               {copiedEmails ? "Copied" : "Emails"}
             </Btn>
@@ -690,6 +701,7 @@ function RegistrationDetail({
   const bracket = getBracketMeta(reg);
   const program = getProgramMeta(reg.category);
   const reviewable = isReviewable(reg);
+  const cash = isCashRegistration(reg);
   const wa = whatsappHref(reg.phone);
 
   const facts: [string, ReactNode][] = [
@@ -710,8 +722,9 @@ function RegistrationDetail({
     <div className="flex min-h-full flex-col">
       <div className="flex-1 p-5 sm:p-6">
         <div className="flex items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <Badge color={meta.color}>{meta.label}</Badge>
+            {cash && <Badge color="#34d399">Cash</Badge>}
             <CopyText value={reg.passCode} label="pass code" className="font-mono text-sm font-bold text-[#FF6B1A]" />
           </div>
           <IconBtn label="Close" tone="ghost" onClick={onClose} className="h-8 w-8">
@@ -730,9 +743,11 @@ function RegistrationDetail({
 
         {/* Contact */}
         <div className="mt-5 flex flex-wrap gap-2">
-          <LinkBtn href={`mailto:${reg.email}`} size="sm" external={false} icon={<Mail className="h-3.5 w-3.5" />}>
-            Email
-          </LinkBtn>
+          {reg.email && (
+            <LinkBtn href={`mailto:${reg.email}`} size="sm" external={false} icon={<Mail className="h-3.5 w-3.5" />}>
+              Email
+            </LinkBtn>
+          )}
           <LinkBtn href={`tel:${reg.phone}`} size="sm" external={false} icon={<Phone className="h-3.5 w-3.5" />}>
             Call
           </LinkBtn>
@@ -743,7 +758,7 @@ function RegistrationDetail({
           )}
         </div>
         <div className="mt-3 space-y-1 text-[13px] text-[#A3A3A3]">
-          <CopyText value={reg.email} label="email" />
+          {reg.email && <CopyText value={reg.email} label="email" />}
           <CopyText value={reg.phone} label="phone" className="font-mono" />
         </div>
 
@@ -779,7 +794,13 @@ function RegistrationDetail({
           <div className="mt-5">
             <p className={EYEBROW}>Receipt</p>
             <div className="mt-2 overflow-hidden rounded-[14px] border border-white/10 bg-[#111111]">
-              {!reg.hasProof ? (
+              {!reg.hasProof && cash ? (
+                <p className="flex items-center gap-2 px-4 py-5 text-sm text-[#a7f3d0]">
+                  <Banknote className="h-4 w-4 shrink-0 text-[#34d399]" aria-hidden="true" />
+                  Collected in cash at registration desk
+                  {reg.paymentTid ? ` (${reg.paymentTid})` : ""}
+                </p>
+              ) : !reg.hasProof ? (
                 <p className="flex items-center gap-2 px-4 py-6 text-sm text-[#787878]">
                   <ImageOff className="h-4 w-4" aria-hidden="true" /> No screenshot uploaded
                 </p>
@@ -814,7 +835,11 @@ function RegistrationDetail({
                 {reg.verifiedAt ? ` · ${formatStamp(reg.verifiedAt)}` : ""}
               </p>
             )}
-            {reg.adminNotes && <p className="text-[#fca5a5]">“{reg.adminNotes}”</p>}
+            {reg.adminNotes && (
+              <p className={reg.paymentStatus === "PAYMENT_REJECTED" ? "text-[#fca5a5]" : "text-[#D4D4D4]"}>
+                “{reg.adminNotes}”
+              </p>
+            )}
           </div>
         )}
       </div>
