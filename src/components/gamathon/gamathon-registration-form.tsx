@@ -577,8 +577,8 @@ export function GamathonRegistrationForm({
                 lead={`My ${tagLabel} is`}
                 mono
                 inputMode={numericUidOnly ? "numeric" : undefined}
-                placeholder={`${event.gameTagPlaceholder || (numericUidOnly ? "Numeric UID (8–12 digits)" : "PlayerTag")}*`}
-                required
+                placeholder={`${event.gameTagPlaceholder || (numericUidOnly ? "Numeric UID (8–12 digits)" : "PlayerTag")}${event.gameTagOptional ? " (optional)" : "*"}`}
+                required={!event.gameTagOptional}
                 value={gameTag}
                 onChange={(v) =>
                   setGameTag(numericUidOnly ? sanitizeNumericUidInput(v) : v)

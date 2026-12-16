@@ -730,6 +730,17 @@ export function GamathonGameEditor({
               <label className="flex cursor-pointer items-center gap-3">
                 <input
                   type="checkbox"
+                  checked={Boolean(game.gameTagOptional)}
+                  onChange={(e) => update("gameTagOptional", e.target.checked)}
+                  className="h-4 w-4 accent-[#FF6B1A]"
+                />
+                <span className="text-xs text-[#D4D4D4]">
+                  Optional (players can leave this field blank)
+                </span>
+              </label>
+              <label className="flex cursor-pointer items-center gap-3">
+                <input
+                  type="checkbox"
                   checked={Boolean(game.gameTagNumericOnly)}
                   onChange={(e) => update("gameTagNumericOnly", e.target.checked)}
                   className="h-4 w-4 accent-[#FF6B1A]"

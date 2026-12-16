@@ -678,7 +678,8 @@ export function EventRegistrationForm({
                   htmlFor={`${uid}-tag`}
                   className={`block text-xs font-semibold mb-1.5 ${labelClass}`}
                 >
-                  {event.gameTagLabel || "In-Game ID / Tag"} *
+                  {event.gameTagLabel || "In-Game ID / Tag"}{" "}
+                  {event.gameTagOptional ? "(Optional)" : "*"}
                 </label>
                 <div className="relative">
                   <Gamepad2
@@ -688,7 +689,7 @@ export function EventRegistrationForm({
                   <input
                     id={`${uid}-tag`}
                     type="text"
-                    required
+                    required={!event.gameTagOptional}
                     value={gameTag}
                     onChange={(e) => setGameTag(e.target.value)}
                     placeholder={event.gameTagPlaceholder || "PlayerTag"}

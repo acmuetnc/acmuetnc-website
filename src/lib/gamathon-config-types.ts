@@ -569,6 +569,8 @@ function sanitizeTournament(
     : pickGameAccent(index);
 
   const requiresGameTag = asBoolean(obj.requiresGameTag, false);
+  const gameTagOptional =
+    requiresGameTag && asBoolean(obj.gameTagOptional, false);
   const gameTagNumericOnly =
     requiresGameTag && asBoolean(obj.gameTagNumericOnly, false);
   const ruleBook = sanitizeRuleBook(obj.ruleBook);
@@ -605,6 +607,7 @@ function sanitizeTournament(
     rules: asStringArray(obj.rules),
     ruleBook,
     requiresGameTag,
+    gameTagOptional: gameTagOptional || undefined,
     gameTagLabel: requiresGameTag
       ? asString(obj.gameTagLabel) || "In-Game Name / UID"
       : undefined,

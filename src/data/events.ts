@@ -58,6 +58,8 @@ export interface ChapterEvent {
   tracks?: RegistrationTrackOption[];
   whatsappGroupUrl?: string;
   requiresGameTag?: boolean;
+  /** When true (with requiresGameTag), the game tag field is shown but players may leave it blank. */
+  gameTagOptional?: boolean;
   gameTagLabel?: string;
   gameTagPlaceholder?: string;
   /** When true (with requiresGameTag), captain & teammate tags are restricted to numeric UIDs (8–12 digits). */

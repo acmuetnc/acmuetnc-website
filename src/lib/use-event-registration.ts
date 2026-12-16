@@ -225,12 +225,15 @@ export function useEventRegistration(
       return;
     }
 
+    const isGameTagRequired = Boolean(
+      event.requiresGameTag && !event.gameTagOptional
+    );
     const numericUidOnly = Boolean(
       event.requiresGameTag && event.gameTagNumericOnly
     );
     const tagLabel = event.gameTagLabel || "In-Game ID";
 
-    if (event.requiresGameTag && !gameTag.trim()) {
+    if (isGameTagRequired && !gameTag.trim()) {
       setErrorMsg(`Please enter your ${tagLabel}.`);
       return;
     }

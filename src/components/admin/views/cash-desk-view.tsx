@@ -810,12 +810,18 @@ export function CashDeskView({
                   {selectedEvent?.requiresGameTag && (
                     <Label
                       text={tagLabel}
-                      hint={numericUidOnly ? "8–12 digits" : "Required"}
+                      hint={
+                        numericUidOnly
+                          ? "8–12 digits"
+                          : selectedEvent.gameTagOptional
+                            ? "Optional"
+                            : "Required"
+                      }
                       className={selectedEvent.teamMode === "solo" ? "sm:col-span-2" : ""}
                     >
                       <input
                         type="text"
-                        required
+                        required={!selectedEvent.gameTagOptional}
                         inputMode={numericUidOnly ? "numeric" : "text"}
                         value={gameTag}
                         onChange={(e) => setGameTag(e.target.value)}

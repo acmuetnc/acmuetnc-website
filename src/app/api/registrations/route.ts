@@ -187,6 +187,9 @@ export async function POST(request: Request) {
       );
     }
 
+    const isGameTagRequired = Boolean(
+      event.requiresGameTag && !event.gameTagOptional
+    );
     const numericUidOnly = Boolean(
       event.requiresGameTag && event.gameTagNumericOnly
     );
@@ -194,7 +197,7 @@ export async function POST(request: Request) {
     const requiredTeammates = Math.max(0, event.minTeamSize - 1);
     const maxTeammates = Math.max(0, event.maxTeamSize - 1);
 
-    if (event.requiresGameTag && !gameTag) {
+    if (isGameTagRequired && !gameTag) {
       return NextResponse.json(
         { error: `Please enter your ${tagLabel}.` },
         { status: 400 }
