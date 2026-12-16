@@ -1,5 +1,9 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import {
+  extractCouponCodeFromNotes,
+  normalizeCouponCode,
+} from "@/lib/gamathon-config-types";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import type { PaymentStatus } from "@/lib/supabase/types";
 
@@ -321,4 +325,42 @@ export async function applyReviewDecision(
   };
   await writeLocalRecords(records);
   return "updated";
+}
+
+/** Counts active (non-rejected) registrations that redeemed a given coupon code. */
+export async function countCouponUses(rawCode: string): Promise<number> {
+  const code = normalizeCouponCode(rawCode);
+  if (!code) return 0;
+
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("event_registrations")
+      .select("admin_notes, payment_status")
+      .neq("payment_status", "PAYMENT_REJECTED")
+      .ilike("admin_notes", `%[COUPON:${code}%`);
+
+    if (error) {
+      console.error("[registration-store] countCouponUses error:", error);
+      return 0;
+    }
+
+    let count = 0;
+    for (const row of data ?? []) {
+      if (extractCouponCodeFromNotes(row.admin_notes) === code) {
+        count += 1;
+      }
+    }
+    return count;
+  }
+
+  const records = await readLocalRecords();
+  let count = 0;
+  for (const r of records) {
+    if (r.paymentStatus === "PAYMENT_REJECTED") continue;
+    if (extractCouponCodeFromNotes(r.reviewNote) === code) {
+      count += 1;
+    }
+  }
+  return count;
 }

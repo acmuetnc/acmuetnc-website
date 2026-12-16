@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ADMIN_SECTIONS, type AdminSection } from "@/components/admin/admin-types";
@@ -6,6 +7,7 @@ const SECTION_TITLES: Record<AdminSection, string> = {
   overview: "Overview",
   registrations: "Registrations",
   "cash-desk": "Gamathon Cash Desk",
+  coupons: "Coupons",
   gamathon: "Gamathon",
   inbox: "Inbox",
   members: "Members",
@@ -34,7 +36,7 @@ export async function generateMetadata({
   };
 }
 
-export default async function AdminSectionPage({
+async function ValidateAdminSection({
   params,
 }: {
   params: Promise<{ section: string }>;
@@ -44,4 +46,16 @@ export default async function AdminSectionPage({
     redirect("/admin/overview");
   }
   return null;
+}
+
+export default function AdminSectionPage({
+  params,
+}: {
+  params: Promise<{ section: string }>;
+}) {
+  return (
+    <Suspense fallback={null}>
+      <ValidateAdminSection params={params} />
+    </Suspense>
+  );
 }

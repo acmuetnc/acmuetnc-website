@@ -17,8 +17,10 @@ import {
   Printer,
   QrCode,
   ShieldCheck,
+  Tag,
   Trash2,
   Upload,
+  X,
 } from "lucide-react";
 import { AcmLogo } from "@/components/acm-logo";
 import { OchiButton } from "@/components/ochi/rounded-button";
@@ -189,7 +191,18 @@ export function GamathonRegistrationForm({
     isUetNewCampusOnly,
     campusEligibilityConfirmed,
     setCampusEligibilityConfirmed,
+    // coupon
+    couponInput,
+    setCouponInput,
+    appliedCoupon,
+    couponBusy,
+    couponError,
+    applyCoupon,
+    removeCoupon,
+    // derived pricing
     activeTrack,
+    baseFeePkr,
+    discountPkr,
     effectiveFeePkr,
     isTbd,
     isFree,
@@ -648,21 +661,97 @@ export function GamathonRegistrationForm({
           )}
 
           {/* 03 — ENTRY & PAYMENT */}
-          {!isFree && (
+          {(baseFeePkr > 0 || isTbd) && (
             <div className="space-y-7">
               <SectionHead
                 step={paymentStep}
                 title={
                   isTbd
                     ? "Pre-Registration"
-                    : `${payment.providerName || "Payment"} Verification`
+                    : isFree
+                      ? "Coupon Applied — Free Entry"
+                      : `${payment.providerName || "Payment"} Verification`
                 }
                 aside={
-                  <span className="font-mono text-sm font-bold tabular-data text-[#FFD6B8]">
-                    {isTbd ? "TBD" : formatPkr(effectiveFeePkr)}
+                  <span className="inline-flex items-center gap-2 font-mono text-sm font-bold tabular-data text-[#FFD6B8]">
+                    {!isTbd && discountPkr > 0 && (
+                      <span className="text-xs text-white/45 line-through">
+                        {formatPkr(baseFeePkr)}
+                      </span>
+                    )}
+                    <span>{isTbd ? "TBD" : isFree ? "FREE" : formatPkr(effectiveFeePkr)}</span>
                   </span>
                 }
               />
+
+              {/* Coupon code bar */}
+              {!isTbd && baseFeePkr > 0 && (
+                <div className="rounded-2xl border border-white/15 bg-[#1a114f]/70 p-4">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-[#ffc2a9]">
+                      <Tag className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>Have a coupon code?</span>
+                    </div>
+
+                    {appliedCoupon ? (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#34d399]/50 bg-[#10b981]/18 px-3 py-1 font-mono text-xs font-bold text-[#6ee7b7]">
+                          <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                          {appliedCoupon.code} ·{" "}
+                          {appliedCoupon.discountType === "percent"
+                            ? `${appliedCoupon.discountValue}% off`
+                            : `${formatPkr(appliedCoupon.discountValue)} off`}{" "}
+                          (−{formatPkr(discountPkr)})
+                        </span>
+                        <button
+                          type="button"
+                          onClick={removeCoupon}
+                          aria-label="Remove coupon"
+                          className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-white/20 text-white/75 transition-colors hover:border-white hover:text-white"
+                        >
+                          <X className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex w-full items-center gap-2 sm:w-auto">
+                        <input
+                          type="text"
+                          value={couponInput}
+                          onChange={(e) =>
+                            setCouponInput(e.target.value.toUpperCase())
+                          }
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              void applyCoupon();
+                            }
+                          }}
+                          placeholder="Enter code (e.g. EARLY20)"
+                          aria-label="Coupon code"
+                          className="h-10 min-w-0 flex-1 rounded-full border border-white/25 bg-[#120b3b] px-4 font-mono text-xs uppercase tracking-wider text-white placeholder:normal-case placeholder:tracking-normal placeholder:text-white/40 outline-none focus:border-[#FF2E88] sm:w-52"
+                        />
+                        <button
+                          type="button"
+                          disabled={couponBusy || !couponInput.trim()}
+                          onClick={() => void applyCoupon()}
+                          className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#FF2E88] px-4 text-xs font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
+                        >
+                          {couponBusy ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                          ) : (
+                            "Apply"
+                          )}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  {couponError && (
+                    <p className="mt-2 text-xs font-medium text-[#fca5a5]">
+                      {couponError}
+                    </p>
+                  )}
+                </div>
+              )}
 
               {isTbd ? (
                 <div className="flex items-start gap-3 rounded-2xl border border-white/20 bg-[#18104a]/80 p-4">
@@ -674,6 +763,18 @@ export function GamathonRegistrationForm({
                     Entry fee for {event.shortName} is TBD. Submit your registration
                     now with zero payment required — we&apos;ll notify you before
                     match day.
+                  </p>
+                </div>
+              ) : isFree ? (
+                <div className="flex items-start gap-3 rounded-2xl border border-[#34d399]/40 bg-[#10b981]/12 p-4">
+                  <CheckCircle2
+                    className="mt-0.5 h-5 w-5 shrink-0 text-[#34d399]"
+                    aria-hidden="true"
+                  />
+                  <p className="text-sm leading-relaxed text-white/90">
+                    Coupon <strong className="font-mono text-[#6ee7b7]">{appliedCoupon?.code}</strong>{" "}
+                    covers the full entry fee ({formatPkr(baseFeePkr)} → <strong>PKR 0</strong>). No payment
+                    or screenshot is required — submit below to confirm your pass immediately.
                   </p>
                 </div>
               ) : (
@@ -743,9 +844,16 @@ export function GamathonRegistrationForm({
                       <div className="flex items-start justify-between gap-4">
                         <div className="min-w-0">
                           <p className={LEGEND}>Amount due</p>
-                          <p className="gamathon-climate mt-2 text-4xl leading-none text-[#FFD6B8]">
-                            {formatPkr(effectiveFeePkr)}
-                          </p>
+                          <div className="mt-2 flex flex-wrap items-baseline gap-2.5">
+                            <p className="gamathon-climate text-4xl leading-none text-[#FFD6B8]">
+                              {formatPkr(effectiveFeePkr)}
+                            </p>
+                            {discountPkr > 0 && (
+                              <span className="font-mono text-sm font-bold text-white/45 line-through tabular-data">
+                                {formatPkr(baseFeePkr)}
+                              </span>
+                            )}
+                          </div>
                         </div>
                         <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10">
                           <QrCode

@@ -4,6 +4,11 @@ import { UET_NEW_CAMPUS_LABEL } from "@/data/contact";
 import { verifyAdminRequest } from "@/lib/admin-auth";
 import { logoAttachment } from "@/lib/email-logo";
 import { findRegisterableEventById } from "@/lib/gamathon-config";
+import {
+  evaluateGamathonCoupon,
+  formatCouponTag,
+  normalizeCouponCode,
+} from "@/lib/gamathon-config-types";
 import { CHAPTER_INFO_EMAIL, sendChapterEmail } from "@/lib/mailer";
 import {
   buildAttendeeReceivedEmail,
@@ -11,6 +16,7 @@ import {
 } from "@/lib/registration-emails";
 import { getSiteOrigin } from "@/lib/registration-review-token";
 import {
+  countCouponUses,
   listAllRegistrations,
   readLocalRecords,
   writeLocalRecords,
@@ -88,6 +94,7 @@ interface ManualCashPayload {
   gameTag?: unknown;
   receiptNumber?: unknown;
   collectedBy?: unknown;
+  couponCode?: unknown;
   feeOverridePkr?: unknown;
   adminNotes?: unknown;
   sendEmail?: unknown;
@@ -135,7 +142,8 @@ export async function POST(request: Request) {
     const gameTag = asTrimmed(body.gameTag, 80) || null;
     const receiptNumber = asTrimmed(body.receiptNumber, 60);
     const collectedBy = asTrimmed(body.collectedBy, 100);
-    const adminNotes = asTrimmed(body.adminNotes, 500) || null;
+    const rawCouponCode = asTrimmed(body.couponCode, 40);
+    const rawAdminNotes = asTrimmed(body.adminNotes, 420) || null;
     const sendEmail = body.sendEmail !== false;
 
     const teammates: string[] = Array.isArray(body.teammates)
@@ -280,6 +288,28 @@ export async function POST(request: Request) {
     const defaultFeePkr = selectedTrack ? selectedTrack.feePkr : event.feePkr;
 
     let effectiveFeePkr = defaultFeePkr;
+    let couponTag: string | null = null;
+
+    if (rawCouponCode) {
+      const normalizedCode = normalizeCouponCode(rawCouponCode);
+      const usedCount = normalizedCode ? await countCouponUses(normalizedCode) : 0;
+      const evalResult = evaluateGamathonCoupon({
+        coupons: config.coupons,
+        rawCode: rawCouponCode,
+        eventId: event.id,
+        baseFeePkr: defaultFeePkr,
+        usedCount,
+      });
+      if (!evalResult.valid || !evalResult.coupon) {
+        return NextResponse.json(
+          { error: evalResult.error || "Invalid coupon code." },
+          { status: 400, headers: NO_STORE }
+        );
+      }
+      effectiveFeePkr = evalResult.finalFeePkr;
+      couponTag = formatCouponTag(evalResult.coupon.code, evalResult.discountPkr);
+    }
+
     if (
       body.feeOverridePkr !== undefined &&
       body.feeOverridePkr !== null &&
@@ -294,6 +324,9 @@ export async function POST(request: Request) {
       }
       effectiveFeePkr = Math.round(parsed);
     }
+
+    const adminNotes =
+      [couponTag, rawAdminNotes].filter(Boolean).join(" · ") || null;
 
     const prefix = event.category === "gamathon" ? "GM26" : "ACM26";
     const suffix = crypto.randomBytes(3).toString("hex").toUpperCase();

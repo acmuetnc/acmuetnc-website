@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { formatPkr } from "@/lib/utils";
+import { extractCouponCodeFromNotes } from "@/lib/gamathon-config-types";
 import {
   DeclineModal,
   ProofModal,
@@ -702,6 +703,7 @@ function RegistrationDetail({
   const program = getProgramMeta(reg.category);
   const reviewable = isReviewable(reg);
   const cash = isCashRegistration(reg);
+  const couponCode = extractCouponCodeFromNotes(reg.adminNotes);
   const wa = whatsappHref(reg.phone);
 
   const facts: [string, ReactNode][] = [
@@ -725,6 +727,7 @@ function RegistrationDetail({
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <Badge color={meta.color}>{meta.label}</Badge>
             {cash && <Badge color="#34d399">Cash</Badge>}
+            {couponCode && <Badge color="#C9A3FF">{couponCode}</Badge>}
             <CopyText value={reg.passCode} label="pass code" className="font-mono text-sm font-bold text-[#FF6B1A]" />
           </div>
           <IconBtn label="Close" tone="ghost" onClick={onClose} className="h-8 w-8">

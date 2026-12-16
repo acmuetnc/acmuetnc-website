@@ -8,8 +8,21 @@ import {
 } from "react";
 import { UET_NEW_CAMPUS_LABEL } from "@/data/contact";
 import type { ChapterEvent, PaymentTreasuryConfig } from "@/data/events";
-import { emptyPaymentConfig } from "@/lib/gamathon-config-types";
+import {
+  emptyPaymentConfig,
+  type CouponDiscountType,
+} from "@/lib/gamathon-config-types";
 import type { PaymentStatus } from "@/lib/supabase/types";
+
+export interface AppliedCouponPreview {
+  code: string;
+  discountType: CouponDiscountType;
+  discountValue: number;
+  description: string;
+  baseFeePkr: number;
+  discountPkr: number;
+  finalFeePkr: number;
+}
 
 export interface IssuedPass {
   passCode: string;
@@ -75,6 +88,11 @@ export function useEventRegistration(
   const [isDragging, setIsDragging] = useState(false);
 
   const [copiedNumber, setCopiedNumber] = useState(false);
+  const [couponInput, setCouponInput] = useState("");
+  const [appliedCoupon, setAppliedCoupon] =
+    useState<AppliedCouponPreview | null>(null);
+  const [couponBusy, setCouponBusy] = useState(false);
+  const [couponError, setCouponError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [issuedPass, setIssuedPass] = useState<IssuedPass | null>(null);
@@ -87,10 +105,61 @@ export function useEventRegistration(
 
   const activeTrack =
     event.tracks?.find((t) => t.id === selectedTrackId) ?? null;
-  const effectiveFeePkr = activeTrack ? activeTrack.feePkr : event.feePkr;
+  const baseFeePkr = activeTrack ? activeTrack.feePkr : event.feePkr;
   const isTbd = Boolean(event.feeIsTbd);
+  const couponMatchesBase =
+    appliedCoupon !== null && appliedCoupon.baseFeePkr === baseFeePkr;
+  const activeCoupon = couponMatchesBase ? appliedCoupon : null;
+  const discountPkr = activeCoupon ? activeCoupon.discountPkr : 0;
+  const effectiveFeePkr = activeCoupon ? activeCoupon.finalFeePkr : baseFeePkr;
   const isFree = !isTbd && effectiveFeePkr <= 0;
   const requiresPayment = !isTbd && effectiveFeePkr > 0;
+
+  const applyCoupon = async (overrideCode?: string) => {
+    const code = (overrideCode ?? couponInput).trim();
+    if (!code) {
+      setCouponError("Enter a coupon code.");
+      return;
+    }
+    setCouponBusy(true);
+    setCouponError(null);
+    try {
+      const qs = new URLSearchParams({
+        code,
+        eventId: event.id,
+        ...(activeTrack ? { trackId: activeTrack.id } : {}),
+      });
+      const res = await fetch(`/api/gamathon/coupons?${qs.toString()}`, {
+        cache: "no-store",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.valid || !data.coupon) {
+        setAppliedCoupon(null);
+        setCouponError(data.error || "Invalid coupon code.");
+        return;
+      }
+      setAppliedCoupon({
+        code: data.coupon.code,
+        discountType: data.coupon.discountType,
+        discountValue: data.coupon.discountValue,
+        description: data.coupon.description ?? "",
+        baseFeePkr: data.baseFeePkr,
+        discountPkr: data.discountPkr,
+        finalFeePkr: data.finalFeePkr,
+      });
+      setCouponInput(data.coupon.code);
+    } catch {
+      setCouponError("Could not validate coupon right now. Try again.");
+    } finally {
+      setCouponBusy(false);
+    }
+  };
+
+  const removeCoupon = () => {
+    setAppliedCoupon(null);
+    setCouponInput("");
+    setCouponError(null);
+  };
 
   const setTeammate = (index: number, value: string) => {
     setTeammates((prev) => prev.map((m, i) => (i === index ? value : m)));
@@ -241,6 +310,9 @@ export function useEventRegistration(
       if (event.requiresGameTag && gameTag.trim()) {
         payload.set("gameTag", gameTag.trim());
       }
+      if (activeCoupon) {
+        payload.set("couponCode", activeCoupon.code);
+      }
       if (requiresPayment) {
         payload.set("paymentTid", paymentTid.trim());
         payload.set("paymentSender", paymentSender.trim());
@@ -284,6 +356,9 @@ export function useEventRegistration(
     setGameTag("");
     setPaymentTid("");
     setPaymentSender("");
+    setCouponInput("");
+    setAppliedCoupon(null);
+    setCouponError(null);
     setCampusEligibilityConfirmed(false);
     setTeammates(
       Array.from({ length: Math.max(0, event.maxTeamSize - 1) }, () => "")
@@ -330,8 +405,18 @@ export function useEventRegistration(
     isUetNewCampusOnly,
     campusEligibilityConfirmed,
     setCampusEligibilityConfirmed,
+    // coupon
+    couponInput,
+    setCouponInput,
+    appliedCoupon: activeCoupon,
+    couponBusy,
+    couponError,
+    applyCoupon,
+    removeCoupon,
     // derived pricing
     activeTrack,
+    baseFeePkr,
+    discountPkr,
     effectiveFeePkr,
     isTbd,
     isFree,

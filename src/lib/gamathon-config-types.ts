@@ -9,10 +9,25 @@ import {
 
 export { slugifyGameSlug };
 
+export type CouponDiscountType = "percent" | "flat";
+
+export interface GamathonCoupon {
+  id: string;
+  code: string;
+  discountType: CouponDiscountType;
+  discountValue: number;
+  applicableEventIds: string[];
+  maxUses: number | null;
+  description: string;
+  active: boolean;
+  createdAt: string;
+}
+
 export interface GamathonConfig {
   eventInfo: GamathonEventInfo;
   payment: PaymentTreasuryConfig;
   tournaments: ChapterEvent[];
+  coupons: GamathonCoupon[];
 }
 
 export function emptyGamathonEventInfo(): GamathonEventInfo {
@@ -222,7 +237,178 @@ export function getDefaultGamathonConfig(): GamathonConfig {
     eventInfo: emptyGamathonEventInfo(),
     payment: emptyPaymentConfig(),
     tournaments: [],
+    coupons: [],
   };
+}
+
+export function normalizeCouponCode(raw: string): string {
+  return raw
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9_-]/g, "")
+    .slice(0, 32);
+}
+
+function sanitizeCoupon(raw: unknown, index: number): GamathonCoupon | null {
+  if (!raw || typeof raw !== "object") return null;
+  const obj = raw as Record<string, unknown>;
+  const code = normalizeCouponCode(asString(obj.code));
+  if (!code || code.length < 2) return null;
+
+  const discountType: CouponDiscountType =
+    obj.discountType === "percent" ? "percent" : "flat";
+  const rawVal = asInt(obj.discountValue, 0, 1);
+  const discountValue =
+    discountType === "percent" ? Math.min(100, Math.max(1, rawVal)) : Math.max(1, rawVal);
+
+  const rawMax = obj.maxUses;
+  let maxUses: number | null = null;
+  if (rawMax !== null && rawMax !== undefined && rawMax !== "") {
+    const parsedMax = Number(rawMax);
+    if (Number.isFinite(parsedMax) && parsedMax >= 1) {
+      maxUses = Math.round(parsedMax);
+    }
+  }
+
+  return {
+    id: asString(obj.id) || `coupon-${code.toLowerCase()}-${index + 1}`,
+    code,
+    discountType,
+    discountValue,
+    applicableEventIds: asStringArray(obj.applicableEventIds),
+    maxUses,
+    description: asString(obj.description).slice(0, 140),
+    active: asBoolean(obj.active, true),
+    createdAt: asString(obj.createdAt) || new Date().toISOString(),
+  };
+}
+
+export interface CouponEvaluation {
+  valid: boolean;
+  coupon: GamathonCoupon | null;
+  baseFeePkr: number;
+  discountPkr: number;
+  finalFeePkr: number;
+  error: string | null;
+}
+
+export function evaluateGamathonCoupon(opts: {
+  coupons: GamathonCoupon[];
+  rawCode: string;
+  eventId: string;
+  baseFeePkr: number;
+  usedCount?: number;
+}): CouponEvaluation {
+  const baseFeePkr = Math.max(0, Math.round(opts.baseFeePkr));
+  const code = normalizeCouponCode(opts.rawCode);
+  if (!code) {
+    return {
+      valid: false,
+      coupon: null,
+      baseFeePkr,
+      discountPkr: 0,
+      finalFeePkr: baseFeePkr,
+      error: "Enter a coupon code.",
+    };
+  }
+
+  const coupon =
+    opts.coupons.find((c) => normalizeCouponCode(c.code) === code) ?? null;
+  if (!coupon) {
+    return {
+      valid: false,
+      coupon: null,
+      baseFeePkr,
+      discountPkr: 0,
+      finalFeePkr: baseFeePkr,
+      error: `Coupon "${code}" was not found.`,
+    };
+  }
+
+  if (!coupon.active) {
+    return {
+      valid: false,
+      coupon,
+      baseFeePkr,
+      discountPkr: 0,
+      finalFeePkr: baseFeePkr,
+      error: `Coupon "${coupon.code}" is currently disabled.`,
+    };
+  }
+
+  if (
+    coupon.applicableEventIds.length > 0 &&
+    !coupon.applicableEventIds.includes(opts.eventId)
+  ) {
+    return {
+      valid: false,
+      coupon,
+      baseFeePkr,
+      discountPkr: 0,
+      finalFeePkr: baseFeePkr,
+      error: `Coupon "${coupon.code}" does not apply to this game.`,
+    };
+  }
+
+  if (
+    coupon.maxUses !== null &&
+    typeof opts.usedCount === "number" &&
+    opts.usedCount >= coupon.maxUses
+  ) {
+    return {
+      valid: false,
+      coupon,
+      baseFeePkr,
+      discountPkr: 0,
+      finalFeePkr: baseFeePkr,
+      error: `Coupon "${coupon.code}" has reached its usage limit.`,
+    };
+  }
+
+  if (baseFeePkr <= 0) {
+    return {
+      valid: false,
+      coupon,
+      baseFeePkr: 0,
+      discountPkr: 0,
+      finalFeePkr: 0,
+      error: "This registration is already free.",
+    };
+  }
+
+  const discountPkr =
+    coupon.discountType === "percent"
+      ? Math.min(baseFeePkr, Math.round((baseFeePkr * coupon.discountValue) / 100))
+      : Math.min(baseFeePkr, coupon.discountValue);
+
+  const finalFeePkr = Math.max(0, baseFeePkr - discountPkr);
+
+  return {
+    valid: true,
+    coupon,
+    baseFeePkr,
+    discountPkr,
+    finalFeePkr,
+    error: null,
+  };
+}
+
+export function formatCouponTag(code: string, discountPkr: number): string {
+  return `[COUPON:${normalizeCouponCode(code)} -PKR ${Math.max(0, Math.round(discountPkr))}]`;
+}
+
+export function extractCouponCodeFromNotes(
+  notes: string | null | undefined
+): string | null {
+  if (!notes) return null;
+  const m = notes.match(/\[COUPON:([A-Z0-9_-]+)/i);
+  return m ? normalizeCouponCode(m[1]) : null;
+}
+
+export function formatCouponLabel(coupon: Pick<GamathonCoupon, "discountType" | "discountValue">): string {
+  return coupon.discountType === "percent"
+    ? `${coupon.discountValue}% off`
+    : `PKR ${coupon.discountValue.toLocaleString("en-PK")} off`;
 }
 
 function asString(value: unknown, fallback = ""): string {
@@ -459,10 +645,24 @@ export function normalizeGamathonConfig(raw: unknown): GamathonConfig {
     tournaments = parsed;
   }
 
+  let coupons: GamathonCoupon[] = [];
+  if (Array.isArray(obj.coupons)) {
+    const seenCodes = new Set<string>();
+    const parsedCoupons: GamathonCoupon[] = [];
+    for (let i = 0; i < obj.coupons.length; i++) {
+      const item = sanitizeCoupon(obj.coupons[i], i);
+      if (!item || seenCodes.has(item.code)) continue;
+      seenCodes.add(item.code);
+      parsedCoupons.push(item);
+    }
+    coupons = parsedCoupons;
+  }
+
   return {
     eventInfo,
     payment,
     tournaments,
+    coupons,
   };
 }
 

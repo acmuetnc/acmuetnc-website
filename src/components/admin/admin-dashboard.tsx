@@ -23,6 +23,7 @@ import {
   Loader2,
   LogOut,
   RefreshCw,
+  Tag,
   Ticket,
   Users,
   X,
@@ -50,6 +51,7 @@ import { CountPill, Kbd, cx, isTypingTarget } from "./admin-ui";
 import { OverviewView } from "./views/overview-view";
 import { RegistrationsView } from "./views/registrations-view";
 import { CashDeskView } from "./views/cash-desk-view";
+import { CouponsView } from "./views/coupons-view";
 import { InboxView } from "./views/inbox-view";
 import { MembersView } from "./views/members-view";
 
@@ -57,9 +59,10 @@ const NAV: { id: AdminSection; label: string; short: string; icon: LucideIcon }[
   { id: "overview", label: "Overview", short: "Home", icon: LayoutGrid },
   { id: "registrations", label: "Registrations", short: "Regs", icon: Ticket },
   { id: "cash-desk", label: "Cash desk", short: "Cash", icon: Banknote },
-  { id: "gamathon", label: "Gamathon", short: "Gamathon", icon: Gamepad2 },
+  { id: "coupons", label: "Coupons", short: "Coupons", icon: Tag },
+  { id: "gamathon", label: "Gamathon", short: "Games", icon: Gamepad2 },
   { id: "inbox", label: "Inbox", short: "Inbox", icon: Inbox },
-  { id: "members", label: "Members", short: "Members", icon: Users },
+  { id: "members", label: "Members", short: "Team", icon: Users },
 ];
 
 type Toast = { tone: "ok" | "error"; text: string } | null;
@@ -421,6 +424,7 @@ export function AdminDashboard() {
     overview: 0,
     registrations: registrations.filter((r) => r.paymentStatus === "PROOF_SUBMITTED_PENDING_VERIFY").length,
     "cash-desk": 0,
+    coupons: 0,
     gamathon: 0,
     inbox: inquiries.filter((i) => i.status === "OPEN").length,
     members: applications.filter((a) => a.status === "PENDING").length,
@@ -560,7 +564,7 @@ export function AdminDashboard() {
           )}
           {section === "cash-desk" && (
             <CashDeskView
-              tournaments={gamathonConfig.tournaments}
+              config={gamathonConfig}
               registrations={registrations}
               accessToken={session.access_token}
               adminEmail={session.user.email ?? "core-team"}
@@ -578,6 +582,21 @@ export function AdminDashboard() {
                   status: "PAYMENT_VERIFIED",
                 })
               }
+              onOpenCoupons={() => go("coupons")}
+            />
+          )}
+          {section === "coupons" && (
+            <CouponsView
+              config={gamathonConfig}
+              registrations={registrations}
+              accessToken={session.access_token}
+              onConfigSaved={(next, backend) => {
+                setGamathonConfig(next);
+                setGamathonConfigVersion((v) => v + 1);
+                setGamathonBackend(backend);
+              }}
+              onNotify={notify}
+              onOpenCashDesk={() => go("cash-desk")}
             />
           )}
           {section === "gamathon" && (
@@ -626,7 +645,7 @@ export function AdminDashboard() {
       {/* Mobile tab bar */}
       <nav
         aria-label="Admin"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-white/10 bg-[#111111]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-[7px] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-7 border-t border-white/10 bg-[#111111]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-[7px] lg:hidden"
       >
         {NAV.map((item) => {
           const active = section === item.id;
@@ -638,20 +657,20 @@ export function AdminDashboard() {
               onClick={(e) => handleNavClick(e, item.id)}
               aria-current={active ? "page" : undefined}
               className={cx(
-                "relative flex h-16 cursor-pointer flex-col items-center justify-center gap-1 font-neue text-[10.5px] transition-colors",
+                "relative flex h-16 min-w-0 cursor-pointer flex-col items-center justify-center gap-1 px-1 font-neue text-[10px] leading-none transition-colors",
                 active ? "text-[#F1F1F1]" : "text-[#787878]"
               )}
             >
-              {active && <span className="absolute inset-x-5 top-0 h-[2px] rounded-full bg-[#FF6B1A]" aria-hidden="true" />}
+              {active && <span className="absolute inset-x-3 top-0 h-[2px] rounded-full bg-[#FF6B1A]" aria-hidden="true" />}
               <span className="relative">
-                <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+                <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
                 {badges[item.id] > 0 && (
                   <span className="absolute -right-2.5 -top-1.5">
                     <CountPill value={badges[item.id]} />
                   </span>
                 )}
               </span>
-              {item.short}
+              <span className="max-w-full truncate">{item.short}</span>
             </Link>
           );
         })}

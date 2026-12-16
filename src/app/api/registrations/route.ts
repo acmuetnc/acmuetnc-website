@@ -5,6 +5,11 @@ import crypto from "node:crypto";
 import { UET_NEW_CAMPUS_LABEL } from "@/data/contact";
 import { findRegisterableEventById } from "@/lib/gamathon-config";
 import {
+  evaluateGamathonCoupon,
+  formatCouponTag,
+  normalizeCouponCode,
+} from "@/lib/gamathon-config-types";
+import {
   getSupabaseAdmin,
   PAYMENT_PROOFS_BUCKET,
 } from "@/lib/supabase/admin";
@@ -16,6 +21,7 @@ import {
 } from "@/lib/mailer";
 import {
   LOCAL_PROOFS_DIR,
+  countCouponUses,
   readLocalRecords,
   writeLocalRecords,
   type RegistrationView,
@@ -96,6 +102,7 @@ export async function POST(request: Request) {
     const paymentTid = String(formData.get("paymentTid") ?? "").trim() || null;
     const paymentSender =
       String(formData.get("paymentSender") ?? "").trim() || null;
+    const rawCouponCode = String(formData.get("couponCode") ?? "").trim();
     const teammatesRaw = String(formData.get("teammates") ?? "").trim();
     const teammates = teammatesRaw
       ? teammatesRaw
@@ -243,7 +250,30 @@ export async function POST(request: Request) {
     }
 
     const selectedTrack = event.tracks?.find((t) => t.id === trackId) ?? null;
-    const effectiveFeePkr = selectedTrack ? selectedTrack.feePkr : event.feePkr;
+    const baseFeePkr = selectedTrack ? selectedTrack.feePkr : event.feePkr;
+
+    let effectiveFeePkr = baseFeePkr;
+    let couponNote: string | null = null;
+    if (rawCouponCode && !event.feeIsTbd) {
+      const normalizedCode = normalizeCouponCode(rawCouponCode);
+      const usedCount = normalizedCode ? await countCouponUses(normalizedCode) : 0;
+      const evalResult = evaluateGamathonCoupon({
+        coupons: config.coupons,
+        rawCode: rawCouponCode,
+        eventId: event.id,
+        baseFeePkr,
+        usedCount,
+      });
+      if (!evalResult.valid || !evalResult.coupon) {
+        return NextResponse.json(
+          { error: evalResult.error || "Invalid coupon code." },
+          { status: 400 }
+        );
+      }
+      effectiveFeePkr = evalResult.finalFeePkr;
+      couponNote = formatCouponTag(evalResult.coupon.code, evalResult.discountPkr);
+    }
+
     const requiresPayment = !event.feeIsTbd && effectiveFeePkr > 0;
 
     let proofBuffer: Buffer | null = null;
@@ -329,6 +359,7 @@ export async function POST(request: Request) {
       gameTag,
       paymentTid: requiresPayment ? paymentTid : null,
       paymentSender: requiresPayment ? paymentSender : null,
+      adminNotes: couponNote,
     };
 
     // 1) Attendee gets a confirmation styled like the site.
@@ -463,6 +494,7 @@ export async function POST(request: Request) {
           jazzcash_sender: requiresPayment ? paymentSender : null,
           proof_storage_bucket: proofStoragePath ? PAYMENT_PROOFS_BUCKET : null,
           proof_storage_path: proofStoragePath,
+          admin_notes: couponNote,
         });
 
       if (insertError) {
@@ -540,6 +572,7 @@ export async function POST(request: Request) {
       paymentTid: requiresPayment ? paymentTid : null,
       paymentSender: requiresPayment ? paymentSender : null,
       proofFilePath: savedProofRelative,
+      reviewNote: couponNote,
     };
 
     const existing = await readLocalRecords();

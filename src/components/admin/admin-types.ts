@@ -8,6 +8,7 @@ export type AdminSection =
   | "overview"
   | "registrations"
   | "cash-desk"
+  | "coupons"
   | "gamathon"
   | "inbox"
   | "members";
@@ -16,6 +17,7 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   "overview",
   "registrations",
   "cash-desk",
+  "coupons",
   "gamathon",
   "inbox",
   "members",
