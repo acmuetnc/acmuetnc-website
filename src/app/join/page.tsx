@@ -10,6 +10,7 @@ import { OchiFooter } from "@/components/ochi/footer";
 import { OchiParallax } from "@/components/ochi/parallax";
 import { CopyLinkButton } from "@/components/copy-link-button";
 import { MAIN_ORIGIN } from "@/lib/domains";
+import { getHierarchyData } from "@/lib/hierarchy-config";
 
 const JOIN_TITLE = "Join ACM Society | ACM Student Chapter — UET NC";
 const JOIN_DESCRIPTION =
@@ -33,7 +34,9 @@ export const metadata: Metadata = {
   },
 };
 
-export default function JoinSocietyPage() {
+export default async function JoinSocietyPage() {
+  const hierarchy = await getHierarchyData();
+
   return (
     <div className="min-h-screen flex flex-col bg-[#111111] text-[#F1F1F1]">
       <OchiNavbar />
@@ -61,7 +64,7 @@ export default function JoinSocietyPage() {
                   <span className="block">acm society</span>
                 </h1>
                 <p className="mt-5 ochi-paragraph text-[#A3A3A3] max-w-2xl">
-                  Apply for Term 2026–27 and help run hackathons, robotics
+                  Apply for Term {hierarchy.meta.term} and help run hackathons, robotics
                   workshops, Gamathon 4.0 arenas, and creative media at UET New
                   Campus (KSK).
                 </p>
@@ -82,7 +85,10 @@ export default function JoinSocietyPage() {
         </section>
 
         {/* Join form (mirrors contact page form section) */}
-        <OchiJoinForm />
+        <OchiJoinForm
+          positions={hierarchy.positions}
+          term={hierarchy.meta.term}
+        />
 
         <OchiContactFaq />
         <OchiContactSocials

@@ -4,8 +4,11 @@ import path from "node:path";
 import crypto from "node:crypto";
 import {
   CONTACT_TOPICS_BY_ID,
+  resolveContactTopicDesk,
   type ContactTopicId,
 } from "@/data/contact";
+import { getHierarchyData } from "@/lib/hierarchy-config";
+import { buildPositionsById } from "@/lib/hierarchy-config-types";
 import { buildContactInquiryEmail } from "@/lib/chapter-emails";
 import { logoAttachment } from "@/lib/email-logo";
 import { CHAPTER_INFO_EMAIL, sendChapterEmail } from "@/lib/mailer";
@@ -124,13 +127,18 @@ export async function POST(request: Request) {
       );
     }
 
+    const hierarchy = await getHierarchyData();
+    const routedDesk = resolveContactTopicDesk(
+      topicMeta,
+      buildPositionsById(hierarchy.positions)
+    );
     const ticketCode = `INQ-26-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
 
     const record: StoredInquiryRecord = {
       ticketCode,
       submittedAt: new Date().toISOString(),
       topic: topicMeta.id,
-      routedDesk: topicMeta.routedDesk,
+      routedDesk,
       fullName,
       email,
       phone,

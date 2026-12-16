@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, Mail, Phone } from "lucide-react";
-import { KEY_CONTACT_OFFICERS } from "@/data/contact";
-import { formatPhoneHref, hierarchyData } from "@/data/hierarchy";
+import { buildKeyContactOfficers } from "@/data/contact";
+import { formatPhoneHref } from "@/data/hierarchy";
+import { getHierarchyData } from "@/lib/hierarchy-config";
 import { OchiNavbar } from "@/components/ochi/navbar";
 import { OchiContactForm } from "@/components/ochi/contact-form";
 import { OchiContactFaq } from "@/components/ochi/contact-faq";
@@ -36,7 +37,10 @@ export const metadata: Metadata = {
   },
 };
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const hierarchy = await getHierarchyData();
+  const keyContactOfficers = buildKeyContactOfficers(hierarchy.positions);
+
   return (
     <div className="min-h-screen flex flex-col bg-[#111111] text-[#F1F1F1]">
       <OchiNavbar />
@@ -64,7 +68,7 @@ export default function ContactPage() {
                   <span className="block">a conversation</span>
                 </h1>
                 <p className="mt-5 ochi-paragraph text-[#A3A3A3]">
-                  Fill the form below to route directly to our 2026–27 office
+                  Fill the form below to route directly to our {hierarchy.meta.term} office
                   holders:
                 </p>
               </div>
@@ -75,7 +79,7 @@ export default function ContactPage() {
                   href="/hierarchy"
                   className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[rgba(241,241,241,0.3)] bg-[#181818] px-4 text-xs font-bold text-[#F1F1F1] hover:border-[#FF6B1A]"
                 >
-                  <span>All 24 Officers</span>
+                  <span>All {hierarchy.positions.length} Officers</span>
                   <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               </div>
@@ -84,7 +88,7 @@ export default function ContactPage() {
         </section>
 
         {/* Conversational Inquiry Form Wired to POST /api/contact */}
-        <OchiContactForm />
+        <OchiContactForm positions={hierarchy.positions} />
 
         {/* Key Chapter Points of Contact (Real 2026-27 Officers) */}
         <section
@@ -100,16 +104,16 @@ export default function ContactPage() {
                 Key chapter officers
               </h2>
               <p className="mt-2 ochi-small text-[#A3A3A3]">
-                Term {hierarchyData.meta.term} direct desk leads at UET New
+                Term {hierarchy.meta.term} direct desk leads at UET New
                 Campus (KSK).
               </p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {KEY_CONTACT_OFFICERS.map(({ officer, contactScope }) => {
+            {keyContactOfficers.map(({ officer, contactScope }) => {
               const handleHref =
-                officer.contact.instagram || hierarchyData.meta.instagram;
+                officer.contact.instagram || hierarchy.meta.instagram;
               const hasPersonalHandle = Boolean(officer.contact.instagram);
               return (
                 <article

@@ -9,17 +9,24 @@ import { useOchiParallax } from "./parallax";
 import { RoundButton } from "./rounded-button";
 import { hierarchyData } from "@/data/hierarchy";
 
-const EXPECT_LINKS = [
-  { title: "Instagram", href: hierarchyData.meta.instagram, external: true },
-  { title: "Gamathon 4.0", href: "/gamathon", external: false },
-  { title: "All Events", href: "/events", external: false },
-  { title: "Join Society", href: "/join", external: false },
-];
-
-export function OchiHomeAbout() {
+export function OchiHomeAbout({
+  term = hierarchyData.meta.term,
+  totalPositions = hierarchyData.meta.totalPositions,
+  instagramUrl = hierarchyData.meta.instagram,
+}: {
+  term?: string;
+  totalPositions?: number;
+  instagramUrl?: string;
+} = {}) {
   const [hovered, setHovered] = useState(false);
   const photoWrapRef = useRef<HTMLDivElement>(null);
   const { y: photoParallaxY } = useOchiParallax(photoWrapRef, ["-8%", "8%"]);
+  const expectLinks = [
+    { title: "Instagram", href: instagramUrl, external: true },
+    { title: "Gamathon 4.0", href: "/gamathon", external: false },
+    { title: "All Events", href: "/events", external: false },
+    { title: "Join Society", href: "/join", external: false },
+  ];
 
   return (
     <section className="w-full bg-[#FF6B1A] text-[#111111] ochi-py rounded-t-[20px] z-20 relative -mt-5">
@@ -56,7 +63,7 @@ export function OchiHomeAbout() {
           <div className="lg:w-1/2 flex flex-col sm:flex-row gap-8 lg:items-end">
             <div className="sm:w-[62%] space-y-6">
               <p className="ochi-paragraph font-normal font-neue text-[#111111] leading-relaxed">
-                Across Term 2026–27, 24 student office-holders spanning
+                Across Term {term}, {totalPositions} student office-holders spanning
                 Executive, Tech, and Non-Tech wings run dedicated registration
                 portals for Gamathon 4.0, Spring Hackathon, Octoberfest
                 open-source sprints, and hands-on engineering workshops.
@@ -72,7 +79,7 @@ export function OchiHomeAbout() {
                 S:
               </p>
               <div className="flex flex-col gap-1.5">
-                {EXPECT_LINKS.map((item) => (
+                {expectLinks.map((item) => (
                   <LinkHover
                     key={item.title}
                     href={item.href}

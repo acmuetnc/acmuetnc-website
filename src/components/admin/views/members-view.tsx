@@ -2,8 +2,10 @@
 
 import { useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Download, ExternalLink, Mail, MessageCircle, RotateCcw, Star, X } from "lucide-react";
+import type { ChapterHierarchyData } from "@/data/hierarchy";
 import type { MembershipStatus } from "@/lib/supabase/types";
 import { MEMBERSHIP_META, type AdminApplication } from "../admin-types";
+import { ChapterRosterManager } from "../chapter-roster-manager";
 import {
   Badge,
   Btn,
@@ -24,6 +26,7 @@ import {
 } from "../admin-ui";
 
 type Filter = MembershipStatus | "ALL";
+type MembersTab = "roster" | "applications";
 
 const WING_SHORT: Record<string, string> = {
   tech: "Tech",
@@ -44,13 +47,30 @@ export function MembersView({
   error,
   busyId,
   onStatus,
+  hierarchyData,
+  hierarchyVersion,
+  hierarchyBackend,
+  hierarchyLoading,
+  hierarchyError,
+  accessToken,
+  onHierarchySaved,
+  onNotify,
 }: {
   applications: AdminApplication[];
   loading: boolean;
   error: string | null;
   busyId: string | null;
   onStatus: (item: AdminApplication, status: MembershipStatus) => Promise<boolean>;
+  hierarchyData: ChapterHierarchyData;
+  hierarchyVersion: number;
+  hierarchyBackend: string | null;
+  hierarchyLoading: boolean;
+  hierarchyError: string | null;
+  accessToken: string;
+  onHierarchySaved: (next: ChapterHierarchyData, backend: string | null) => void;
+  onNotify: (tone: "ok" | "error", text: string) => void;
 }) {
+  const [tab, setTab] = useState<MembersTab>("roster");
   const [filter, setFilter] = useState<Filter>(() =>
     applications.some((a) => a.status === "PENDING") ? "PENDING" : "ALL"
   );
@@ -102,19 +122,65 @@ export function MembersView({
       ]),
     ]);
 
+  const pendingApps = applications.filter((a) => a.status === "PENDING").length;
+
   return (
     <div className="pb-28">
       <PageHeader
         title="Members"
-        meta={`${count("PENDING")} new · ${count("ACCEPTED")} accepted · ${applications.length} total`}
+        meta={
+          tab === "roster"
+            ? `${hierarchyData.positions.length} active seats · Term ${hierarchyData.meta.term}`
+            : `${count("PENDING")} new · ${count("ACCEPTED")} accepted · ${applications.length} total`
+        }
         actions={
-          <Btn size="sm" icon={<Download className="h-3.5 w-3.5" />} onClick={exportCsv} disabled={visible.length === 0}>
-            CSV
-          </Btn>
+          tab === "applications" ? (
+            <Btn size="sm" icon={<Download className="h-3.5 w-3.5" />} onClick={exportCsv} disabled={visible.length === 0}>
+              CSV
+            </Btn>
+          ) : (
+            <LinkBtn size="sm" href="/hierarchy" icon={<ExternalLink className="h-3.5 w-3.5" />}>
+              View /hierarchy
+            </LinkBtn>
+          )
         }
       />
 
-      <div className="space-y-2.5 border-b border-white/10 pb-3">
+      <div className="mb-4">
+        <Segmented<MembersTab>
+          label="Members workspace"
+          value={tab}
+          onChange={setTab}
+          options={[
+            {
+              value: "roster",
+              label: "Chapter roster",
+              count: hierarchyData.positions.length,
+            },
+            {
+              value: "applications",
+              label: "Applications",
+              count: applications.length,
+              dot: pendingApps > 0 ? "#FF6B1A" : undefined,
+            },
+          ]}
+        />
+      </div>
+
+      {tab === "roster" ? (
+        <ChapterRosterManager
+          key={hierarchyVersion}
+          data={hierarchyData}
+          storageBackend={hierarchyBackend}
+          accessToken={accessToken}
+          loading={hierarchyLoading}
+          error={hierarchyError}
+          onSaved={onHierarchySaved}
+          onNotify={onNotify}
+        />
+      ) : (
+        <>
+          <div className="space-y-2.5 border-b border-white/10 pb-3">
         <div className="flex flex-col gap-2.5 md:flex-row md:items-center">
           <SearchInput ref={searchRef} value={query} onChange={setQuery} placeholder="Name, roll no, department…" className="md:max-w-sm md:flex-1" />
           {wings.length > 1 && (
@@ -238,6 +304,8 @@ export function MembersView({
             );
           })}
         </ul>
+      )}
+        </>
       )}
     </div>
   );

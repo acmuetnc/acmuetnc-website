@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import {
   AlertCircle,
   Check,
@@ -17,9 +17,15 @@ import {
   CHAPTER_CONTACT_EMAIL,
   CONTACT_TOPICS,
   CONTACT_TOPICS_BY_ID,
+  resolveContactTopicDesk,
   type ContactTopicId,
 } from "@/data/contact";
-import { formatPhoneHref, positionsById } from "@/data/hierarchy";
+import {
+  formatPhoneHref,
+  hierarchyData as defaultHierarchyData,
+  type HierarchyPosition,
+} from "@/data/hierarchy";
+import { buildPositionsById } from "@/lib/hierarchy-config-types";
 
 interface InquiryReceipt {
   ticketCode: string;
@@ -31,7 +37,11 @@ interface InquiryReceipt {
   organization: string;
 }
 
-export function OchiContactForm() {
+export function OchiContactForm({
+  positions = defaultHierarchyData.positions,
+}: {
+  positions?: HierarchyPosition[];
+}) {
   const [topic, setTopic] = useState<ContactTopicId>("general");
   const [fullName, setFullName] = useState("");
   const [organization, setOrganization] = useState("");
@@ -45,8 +55,10 @@ export function OchiContactForm() {
   const [emailSent, setEmailSent] = useState(false);
   const [copiedTicket, setCopiedTicket] = useState(false);
 
+  const positionsMap = useMemo(() => buildPositionsById(positions), [positions]);
   const activeTopic = CONTACT_TOPICS_BY_ID[topic];
-  const routedOfficer = positionsById[activeTopic.officerId];
+  const routedOfficer = positionsMap[activeTopic.officerId];
+  const routedDeskLabel = resolveContactTopicDesk(activeTopic, positionsMap);
 
   const copyTicket = async (code: string) => {
     try {
@@ -384,7 +396,7 @@ export function OchiContactForm() {
         <OchiDeskCard
           ariaLabel="Live routed chapter officer"
           label="Live routing"
-          title={activeTopic.routedDesk}
+          title={routedDeskLabel}
           summary={activeTopic.scopeSummary}
           officer={routedOfficer}
           email={CHAPTER_CONTACT_EMAIL}

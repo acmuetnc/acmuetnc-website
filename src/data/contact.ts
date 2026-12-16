@@ -1,4 +1,5 @@
 import { positionsById, type HierarchyPosition } from "./hierarchy";
+import { buildPositionsById } from "@/lib/hierarchy-config-types";
 
 export const CHAPTER_CONTACT_EMAIL = "contact@acmuetnc.tech";
 export const UET_NEW_CAMPUS_LABEL = "UET New Campus (KSK)";
@@ -114,6 +115,30 @@ const KEY_CONTACT_SPECS: { id: string; contactScope: string }[] = [
       "Brand guidelines, official logo approvals, and event visual design.",
   },
 ];
+
+export function resolveContactTopicDesk(
+  topic: ContactTopicMeta,
+  positionsMap: Record<string, HierarchyPosition>
+): string {
+  const officer = positionsMap[topic.officerId];
+  const baseDesk = topic.routedDesk.replace(/\s*\([^)]*\)\s*$/, "").trim();
+  if (!officer?.name) return topic.routedDesk;
+  return `${baseDesk} (${officer.name})`;
+}
+
+export function buildKeyContactOfficers(
+  positions: HierarchyPosition[]
+): ContactOfficerPoint[] {
+  const byId = buildPositionsById(positions);
+  return KEY_CONTACT_SPECS.map((spec) => {
+    const officer = byId[spec.id];
+    if (!officer) return null;
+    return {
+      officer,
+      contactScope: spec.contactScope,
+    };
+  }).filter((item): item is ContactOfficerPoint => Boolean(item));
+}
 
 export const KEY_CONTACT_OFFICERS: ContactOfficerPoint[] = KEY_CONTACT_SPECS.map(
   (spec) => {

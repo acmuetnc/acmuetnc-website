@@ -27,32 +27,12 @@ import {
 } from "@/lib/lanyard-card-textures";
 import {
   formatPhoneHref,
-  getChainOfCommand,
-  getDirectReports,
-  hierarchyData,
-  positionsById,
+  hierarchyData as defaultHierarchyData,
+  type ChapterHierarchyData,
   type HierarchyPosition,
   type WingId,
 } from "@/data/hierarchy";
-
-const WING_FILTERS: { id: "all" | WingId; label: string; count: number }[] = [
-  { id: "all", label: "All", count: hierarchyData.positions.length },
-  {
-    id: "executive",
-    label: "Exec",
-    count: hierarchyData.positions.filter((p) => p.wing === "executive").length,
-  },
-  {
-    id: "tech",
-    label: "Tech",
-    count: hierarchyData.positions.filter((p) => p.wing === "tech").length,
-  },
-  {
-    id: "non-tech",
-    label: "Non-Tech",
-    count: hierarchyData.positions.filter((p) => p.wing === "non-tech").length,
-  },
-];
+import { buildPositionsById } from "@/lib/hierarchy-config-types";
 
 function getWingColor(wing: WingId): string {
   if (wing === "executive") return "#FF6B1A";
@@ -70,7 +50,36 @@ function getWingGlow(wing: WingId): string {
   return "radial-gradient(circle at 50% 48%, rgba(24, 80, 205, 0.22) 0%, rgba(58, 29, 92, 0.28) 38%, rgba(17, 17, 17, 0) 72%)";
 }
 
-function HierarchyContent() {
+function HierarchyContent({ data }: { data: ChapterHierarchyData }) {
+  const positionsById = useMemo(
+    () => buildPositionsById(data.positions),
+    [data.positions]
+  );
+
+  const wingFilters = useMemo<
+    { id: "all" | WingId; label: string; count: number }[]
+  >(
+    () => [
+      { id: "all", label: "All", count: data.positions.length },
+      {
+        id: "executive",
+        label: "Exec",
+        count: data.positions.filter((p) => p.wing === "executive").length,
+      },
+      {
+        id: "tech",
+        label: "Tech",
+        count: data.positions.filter((p) => p.wing === "tech").length,
+      },
+      {
+        id: "non-tech",
+        label: "Non-Tech",
+        count: data.positions.filter((p) => p.wing === "non-tech").length,
+      },
+    ],
+    [data.positions]
+  );
+
   const searchParams = useSearchParams();
   const officerParam = searchParams.get("officer");
   const validParamId =
@@ -87,19 +96,19 @@ function HierarchyContent() {
   // Drop a random position each time /hierarchy is visited (unless ?officer= is specified)
   useEffect(() => {
     if (validParamId) return;
-    const pool = hierarchyData.positions;
+    const pool = data.positions;
     if (!pool.length) return;
     const picked = pool[Math.floor(Math.random() * pool.length)];
     if (picked) {
       setRandomInitialId(picked.id);
       setReplaySignal((prev) => prev + 1);
     }
-  }, [validParamId]);
+  }, [validParamId, data.positions]);
 
   const selectedId =
     manualSelection && manualSelection.forParam === officerParam
       ? manualSelection.id
-      : validParamId ?? randomInitialId ?? hierarchyData.meta.rootId;
+      : validParamId ?? randomInitialId ?? data.meta.rootId;
 
   const [flipSignal, setFlipSignal] = useState(0);
   const [replaySignal, setReplaySignal] = useState(0);
@@ -108,21 +117,27 @@ function HierarchyContent() {
   const [textures, setTextures] = useState<OfficerCardTextures | null>(null);
 
   const selectedOfficer: HierarchyPosition =
-    positionsById[selectedId] ?? hierarchyData.positions[0];
+    positionsById[selectedId] ?? data.positions[0];
 
   const chainOfCommand = useMemo(
-    () => getChainOfCommand(selectedOfficer.id),
-    [selectedOfficer.id]
+    () =>
+      [...selectedOfficer.chainOfCommand, selectedOfficer.id]
+        .map((id) => positionsById[id])
+        .filter((item): item is HierarchyPosition => Boolean(item)),
+    [selectedOfficer, positionsById]
   );
 
   const directReports = useMemo(
-    () => getDirectReports(selectedOfficer.id),
-    [selectedOfficer.id]
+    () =>
+      selectedOfficer.directReports
+        .map((id) => positionsById[id])
+        .filter((item): item is HierarchyPosition => Boolean(item)),
+    [selectedOfficer, positionsById]
   );
 
   const filteredPositions = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return hierarchyData.positions.filter((pos) => {
+    return data.positions.filter((pos) => {
       if (wingFilter !== "all" && pos.wing !== wingFilter) return false;
       if (!q) return true;
       return (
@@ -132,16 +147,16 @@ function HierarchyContent() {
         pos.tier.toLowerCase().includes(q)
       );
     });
-  }, [wingFilter, searchQuery]);
+  }, [wingFilter, searchQuery, data.positions]);
 
   const groupedByTier = useMemo(() => {
-    return hierarchyData.tiers
+    return data.tiers
       .map((tier) => ({
         tier,
         officers: filteredPositions.filter((p) => p.rank === tier.rank),
       }))
       .filter((group) => group.officers.length > 0);
-  }, [filteredPositions]);
+  }, [filteredPositions, data.tiers]);
 
   useEffect(() => {
     let active = true;
@@ -163,14 +178,14 @@ function HierarchyContent() {
       selectedOfficer,
       chainLabels,
       directReportLabels,
-      hierarchyData.meta.totalPositions
+      data.meta.totalPositions
     ).then((result) => {
       if (active) setTextures(result);
     });
     return () => {
       active = false;
     };
-  }, [selectedOfficer, chainOfCommand, directReports]);
+  }, [selectedOfficer, chainOfCommand, directReports, data.meta.totalPositions]);
 
   const selectOfficer = useCallback(
     (id: string) => {
@@ -186,13 +201,13 @@ function HierarchyContent() {
   );
 
   const selectRandomOfficer = useCallback(() => {
-    const candidates = hierarchyData.positions.filter(
+    const candidates = data.positions.filter(
       (p) => p.id !== selectedOfficer.id
     );
-    const pool = candidates.length ? candidates : hierarchyData.positions;
+    const pool = candidates.length ? candidates : data.positions;
     const picked = pool[Math.floor(Math.random() * pool.length)];
     if (picked) selectOfficer(picked.id);
-  }, [selectedOfficer.id, selectOfficer]);
+  }, [selectedOfficer.id, selectOfficer, data.positions]);
 
   const handleWebGLError = useCallback(() => {
     setWebglFailed(true);
@@ -320,7 +335,7 @@ function HierarchyContent() {
                   className="h-6 w-auto"
                 />
                 <span className="font-mono text-[11px] uppercase tracking-widest text-[#A3A3A3]">
-                  Term {hierarchyData.meta.term}
+                  Term {data.meta.term}
                 </span>
               </div>
 
@@ -439,7 +454,7 @@ function HierarchyContent() {
               <a
                 href={
                   selectedOfficer.contact.instagram ||
-                  hierarchyData.meta.instagram
+                  data.meta.instagram
                 }
                 target="_blank"
                 rel="noopener noreferrer"
@@ -467,7 +482,7 @@ function HierarchyContent() {
                   <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#FF6B1A]" />
                 </span>
                 <h1 className="ochi-small font-neue font-medium uppercase tracking-wide text-[#F1F1F1]">
-                  Chapter Roster · {hierarchyData.meta.totalPositions} Seats
+                  Chapter Roster · {data.meta.totalPositions} Seats
                 </h1>
               </div>
             </div>
@@ -478,7 +493,7 @@ function HierarchyContent() {
               aria-label="Filter hierarchy by wing"
               className="flex flex-wrap gap-1.5"
             >
-              {WING_FILTERS.map((item) => (
+              {wingFilters.map((item) => (
                 <OchiFilterPill
                   key={item.id}
                   role="tab"
@@ -502,7 +517,7 @@ function HierarchyContent() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search name, role, or dept..."
-                aria-label="Search ACM 2026-27 officers"
+                aria-label={`Search ACM ${data.meta.term} officers`}
                 className="h-9 w-full border-b border-[rgba(241,241,241,0.22)] bg-transparent pl-6 pr-7 text-xs font-neue text-[#F1F1F1] placeholder:text-[#787878] focus:border-[#FF6B1A] focus:outline-none transition-colors"
               />
               {searchQuery && (
@@ -724,7 +739,11 @@ function HierarchyContent() {
   );
 }
 
-export function HierarchySection() {
+export function HierarchySection({
+  data = defaultHierarchyData,
+}: {
+  data?: ChapterHierarchyData;
+}) {
   return (
     <Suspense
       fallback={
@@ -733,7 +752,7 @@ export function HierarchySection() {
         </section>
       }
     >
-      <HierarchyContent />
+      <HierarchyContent data={data} />
     </Suspense>
   );
 }

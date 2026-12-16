@@ -9,6 +9,7 @@ import { OchiCabinetAndCards } from "@/components/ochi/cabinet-accordion";
 import { OchiReady } from "@/components/ochi/ready";
 import { OchiFooter } from "@/components/ochi/footer";
 import { MAIN_ORIGIN } from "@/lib/domains";
+import { getHierarchyData } from "@/lib/hierarchy-config";
 
 export const metadata: Metadata = {
   alternates: {
@@ -16,7 +17,9 @@ export const metadata: Metadata = {
   },
 };
 
-export default function HomePage() {
+export default async function HomePage() {
+  const hierarchy = await getHierarchyData();
+
   return (
     <div className="min-h-screen flex flex-col bg-[#111111] text-[#F1F1F1]">
       <OchiNavbar />
@@ -24,10 +27,14 @@ export default function HomePage() {
       <main className="flex-1">
         <OchiHomeHero />
         <OchiMarquee title="we are acm uet nc" />
-        <OchiHomeAbout />
+        <OchiHomeAbout
+          term={hierarchy.meta.term}
+          totalPositions={hierarchy.positions.length}
+          instagramUrl={hierarchy.meta.instagram}
+        />
         <OchiEyesStage />
         <OchiFeaturedEvents />
-        <OchiCabinetAndCards />
+        <OchiCabinetAndCards positions={hierarchy.positions} />
         <OchiReady
           phrases={["Ready", "to build", "with us?"]}
           primaryCta={{ href: "/join", title: "join acm society", variant: "dark" }}

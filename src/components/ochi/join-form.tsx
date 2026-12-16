@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import {
   AlertCircle,
   Check,
@@ -13,7 +13,11 @@ import {
 } from "lucide-react";
 import { AcmLogo } from "@/components/acm-logo";
 import { CHAPTER_CONTACT_EMAIL } from "@/data/contact";
-import { positionsById } from "@/data/hierarchy";
+import {
+  hierarchyData as defaultHierarchyData,
+  type HierarchyPosition,
+} from "@/data/hierarchy";
+import { buildPositionsById } from "@/lib/hierarchy-config-types";
 import { OchiButton, OchiFilterPill } from "./rounded-button";
 import { OchiDeskCard } from "./desk-card";
 
@@ -56,7 +60,13 @@ interface IssuedApplication {
   semester: string;
 }
 
-export function OchiJoinForm() {
+export function OchiJoinForm({
+  positions = defaultHierarchyData.positions,
+  term = defaultHierarchyData.meta.term,
+}: {
+  positions?: HierarchyPosition[];
+  term?: string;
+}) {
   const [wing, setWing] = useState<WingChoice>("tech");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -74,8 +84,9 @@ export function OchiJoinForm() {
   const [emailSent, setEmailSent] = useState(false);
   const [copied, setCopied] = useState(false);
 
+  const positionsMap = useMemo(() => buildPositionsById(positions), [positions]);
   const activeWing = WING_CHOICES.find((w) => w.id === wing) ?? WING_CHOICES[0];
-  const routedOfficer = positionsById["general-secretary"];
+  const routedOfficer = positionsMap["general-secretary"];
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -413,7 +424,7 @@ export function OchiJoinForm() {
                 required
                 value={motivation}
                 onChange={(e) => setMotivation(e.target.value)}
-                placeholder="Tell us what you want to build, organize, or learn in Term 2026–27…"
+                placeholder={`Tell us what you want to build, organize, or learn in Term ${term}…`}
                 className="ochi-paragraph w-full font-neue text-[#F1F1F1] placeholder:text-[#787878] bg-transparent border-b border-[rgba(241,241,241,0.3)] focus:border-[#FF6B1A] py-2 outline-none transition-colors resize-none"
               />
             </div>
@@ -460,7 +471,7 @@ export function OchiJoinForm() {
           summary={`${activeWing.summary}. Your application is reviewed by the chapter leadership and routed through the General Secretary desk.`}
           officer={routedOfficer}
           email={CHAPTER_CONTACT_EMAIL}
-          note="Term 2026–27 recruitment. Shortlisted applicants are contacted by the chapter desk."
+          note={`Term ${term} recruitment. Shortlisted applicants are contacted by the chapter desk.`}
         />
       </div>
     </section>

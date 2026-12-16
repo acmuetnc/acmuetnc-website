@@ -5,7 +5,12 @@ import Link from "next/link";
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { AcmLogo } from "@/components/acm-logo";
-import { formatPhoneHref, positionsById } from "@/data/hierarchy";
+import {
+  formatPhoneHref,
+  hierarchyData as defaultHierarchyData,
+  type HierarchyPosition,
+} from "@/data/hierarchy";
+import { buildPositionsById } from "@/lib/hierarchy-config-types";
 import { OchiActionPill, OchiTag, Rounded } from "./rounded-button";
 
 const CABINET_HIGHLIGHT_IDS = [
@@ -16,18 +21,22 @@ const CABINET_HIGHLIGHT_IDS = [
   "director-event-operations",
 ];
 
-export function OchiCabinetAndCards() {
+export function OchiCabinetAndCards({
+  positions = defaultHierarchyData.positions,
+}: {
+  positions?: HierarchyPosition[];
+}) {
+  const byId = buildPositionsById(positions);
+  const highlighted = CABINET_HIGHLIGHT_IDS.map((id) => byId[id]).filter(Boolean);
+  const rows = highlighted.length > 0 ? highlighted : positions.slice(0, 5);
+
   const [activeId, setActiveId] = useState<string | null>(
-    CABINET_HIGHLIGHT_IDS[0]
+    rows[0]?.id ?? null
   );
 
   const toggleRow = (id: string) => {
     setActiveId((prev) => (prev === id ? null : id));
   };
-
-  const rows = CABINET_HIGHLIGHT_IDS.map((id) => positionsById[id]).filter(
-    Boolean
-  );
 
   return (
     <section className="relative z-20 w-full bg-[#111111] text-[#F1F1F1] ochi-py">

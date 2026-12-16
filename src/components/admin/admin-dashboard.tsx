@@ -34,6 +34,8 @@ import {
   getDefaultGamathonConfig,
   type GamathonConfig,
 } from "@/lib/gamathon-config-types";
+import type { ChapterHierarchyData } from "@/data/hierarchy";
+import { getDefaultHierarchyData } from "@/lib/hierarchy-config-types";
 import type { InquiryStatus, MembershipStatus } from "@/lib/supabase/types";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { AdminLogin } from "./admin-login";
@@ -96,6 +98,12 @@ export function AdminDashboard() {
   const [gamathonConfigVersion, setGamathonConfigVersion] = useState(0);
   const [gamathonBackend, setGamathonBackend] = useState<string | null>(null);
   const [configLoading, setConfigLoading] = useState(false);
+
+  const [hierarchyData, setHierarchyData] = useState<ChapterHierarchyData>(() => getDefaultHierarchyData());
+  const [hierarchyVersion, setHierarchyVersion] = useState(0);
+  const [hierarchyBackend, setHierarchyBackend] = useState<string | null>(null);
+  const [hierarchyLoading, setHierarchyLoading] = useState(false);
+  const [hierarchyError, setHierarchyError] = useState<string | null>(null);
 
   const [inquiries, setInquiries] = useState<AdminInquiry[]>([]);
   const [inboxError, setInboxError] = useState<string | null>(null);
@@ -228,6 +236,25 @@ export function AdminDashboard() {
     }
   }, [authed]);
 
+  const fetchHierarchy = useCallback(async () => {
+    setHierarchyLoading(true);
+    try {
+      const { res, data } = await authed("/api/admin/hierarchy");
+      if (res.ok && data.data) {
+        setHierarchyData(data.data);
+        setHierarchyVersion((v) => v + 1);
+        setHierarchyBackend(data.storageBackend ?? null);
+        setHierarchyError(null);
+      } else {
+        setHierarchyError(data.error || "Could not load chapter roster.");
+      }
+    } catch {
+      setHierarchyError("Network error while loading chapter roster.");
+    } finally {
+      setHierarchyLoading(false);
+    }
+  }, [authed]);
+
   const fetchSide = useCallback(async () => {
     setSideLoading(true);
     try {
@@ -256,9 +283,12 @@ export function AdminDashboard() {
       lastFetch.current = Date.now();
       void fetchRegistrations();
       void fetchSide();
-      if (includeConfig) void fetchConfig();
+      if (includeConfig) {
+        void fetchConfig();
+        void fetchHierarchy();
+      }
     },
-    [fetchRegistrations, fetchSide, fetchConfig]
+    [fetchRegistrations, fetchSide, fetchConfig, fetchHierarchy]
   );
 
   // Load everything once per sign-in (silent token refreshes shouldn't refetch).
@@ -429,7 +459,7 @@ export function AdminDashboard() {
     inbox: inquiries.filter((i) => i.status === "OPEN").length,
     members: applications.filter((a) => a.status === "PENDING").length,
   };
-  const syncing = regLoading || configLoading || sideLoading;
+  const syncing = regLoading || configLoading || sideLoading || hierarchyLoading;
 
   /* ------------------------------ Early views ------------------------------ */
   if (!authReady) {
@@ -637,6 +667,18 @@ export function AdminDashboard() {
               onStatus={(item, status: MembershipStatus) =>
                 patchStatus("/api/admin/members", item, status, setApplications)
               }
+              hierarchyData={hierarchyData}
+              hierarchyVersion={hierarchyVersion}
+              hierarchyBackend={hierarchyBackend}
+              hierarchyLoading={hierarchyLoading}
+              hierarchyError={hierarchyError}
+              accessToken={session.access_token}
+              onHierarchySaved={(next, backend) => {
+                setHierarchyData(next);
+                setHierarchyVersion((v) => v + 1);
+                setHierarchyBackend(backend);
+              }}
+              onNotify={notify}
             />
           )}
         </div>

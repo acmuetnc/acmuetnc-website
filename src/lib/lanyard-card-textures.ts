@@ -812,10 +812,27 @@ export async function generateOfficerLanyardTextures(
   directReportLabels: string[],
   totalPositions: number
 ): Promise<OfficerCardTextures> {
-  const existing = cardTextureCache.get(officer.id);
+  const cacheKey = [
+    officer.id,
+    officer.name,
+    officer.title,
+    officer.shortTitle,
+    officer.picture,
+    officer.wing,
+    officer.tier,
+    officer.department ?? "",
+    officer.precedence,
+    totalPositions,
+    officer.contact.phone ?? "",
+    officer.contact.email ?? "",
+    chainLabels.join(">"),
+    directReportLabels.join(","),
+  ].join("|");
+
+  const existing = cardTextureCache.get(cacheKey);
   if (existing) return existing;
 
-  const pending = pendingCardCache.get(officer.id);
+  const pending = pendingCardCache.get(cacheKey);
   if (pending) return pending;
 
   const promise = (async () => {
@@ -839,12 +856,12 @@ export async function generateOfficerLanyardTextures(
     );
 
     const result = { frontUrl, backUrl };
-    cardTextureCache.set(officer.id, result);
-    pendingCardCache.delete(officer.id);
+    cardTextureCache.set(cacheKey, result);
+    pendingCardCache.delete(cacheKey);
     return result;
   })();
 
-  pendingCardCache.set(officer.id, promise);
+  pendingCardCache.set(cacheKey, promise);
   return promise;
 }
 
