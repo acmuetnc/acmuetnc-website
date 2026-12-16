@@ -13,6 +13,7 @@ import {
   getSupabaseAdmin,
   PAYMENT_PROOFS_BUCKET,
 } from "@/lib/supabase/admin";
+import type { DiscountType, PaymentMethod } from "@/lib/supabase/types";
 import { logoAttachment } from "@/lib/email-logo";
 import {
   CHAPTER_INFO_EMAIL,
@@ -250,9 +251,14 @@ export async function POST(request: Request) {
     }
 
     const selectedTrack = event.tracks?.find((t) => t.id === trackId) ?? null;
-    const baseFeePkr = selectedTrack ? selectedTrack.feePkr : event.feePkr;
+    const baseFeePkr = event.feeIsTbd
+      ? 0
+      : selectedTrack
+        ? selectedTrack.feePkr
+        : event.feePkr;
 
     let effectiveFeePkr = baseFeePkr;
+    let appliedCouponCode: string | null = null;
     let couponNote: string | null = null;
     if (rawCouponCode && !event.feeIsTbd) {
       const normalizedCode = normalizeCouponCode(rawCouponCode);
@@ -271,10 +277,22 @@ export async function POST(request: Request) {
         );
       }
       effectiveFeePkr = evalResult.finalFeePkr;
-      couponNote = formatCouponTag(evalResult.coupon.code, evalResult.discountPkr);
+      if (evalResult.discountPkr > 0) {
+        appliedCouponCode = normalizeCouponCode(evalResult.coupon.code);
+        couponNote = formatCouponTag(evalResult.coupon.code, evalResult.discountPkr);
+      }
     }
 
+    const originalFeePkr = Math.max(baseFeePkr, effectiveFeePkr);
+    const discountPkr = Math.max(0, originalFeePkr - effectiveFeePkr);
+    const discountType: DiscountType =
+      discountPkr > 0 && appliedCouponCode ? "COUPON" : "NONE";
+    const couponCode = discountType === "COUPON" ? appliedCouponCode : null;
+
     const requiresPayment = !event.feeIsTbd && effectiveFeePkr > 0;
+    const paymentMethod: PaymentMethod = requiresPayment
+      ? "ONLINE_TRANSFER"
+      : "FREE";
 
     let proofBuffer: Buffer | null = null;
     let proofMimeType: string | null = null;
@@ -348,6 +366,12 @@ export async function POST(request: Request) {
       category: event.category,
       trackLabel: selectedTrack?.label ?? null,
       feePkr: effectiveFeePkr,
+      originalFeePkr,
+      discountPkr,
+      discountType,
+      couponCode,
+      registrationSource: "ONLINE",
+      paymentMethod,
       paymentStatus,
       fullName,
       email,
@@ -359,6 +383,7 @@ export async function POST(request: Request) {
       gameTag,
       paymentTid: requiresPayment ? paymentTid : null,
       paymentSender: requiresPayment ? paymentSender : null,
+      createdBy: null,
       adminNotes: couponNote,
     };
 
@@ -481,6 +506,12 @@ export async function POST(request: Request) {
           track_id: selectedTrack?.id ?? null,
           track_label: selectedTrack?.label ?? null,
           fee_pkr: effectiveFeePkr,
+          original_fee_pkr: originalFeePkr,
+          discount_pkr: discountPkr,
+          discount_type: discountType,
+          coupon_code: couponCode,
+          registration_source: "ONLINE",
+          payment_method: paymentMethod,
           payment_status: paymentStatus,
           full_name: fullName,
           email,
@@ -494,6 +525,7 @@ export async function POST(request: Request) {
           jazzcash_sender: requiresPayment ? paymentSender : null,
           proof_storage_bucket: proofStoragePath ? PAYMENT_PROOFS_BUCKET : null,
           proof_storage_path: proofStoragePath,
+          created_by: null,
           admin_notes: couponNote,
         });
 
@@ -560,6 +592,12 @@ export async function POST(request: Request) {
       trackId: selectedTrack?.id ?? null,
       trackLabel: selectedTrack?.label ?? null,
       feePkr: effectiveFeePkr,
+      originalFeePkr,
+      discountPkr,
+      discountType,
+      couponCode,
+      registrationSource: "ONLINE",
+      paymentMethod,
       paymentStatus,
       fullName,
       email,
@@ -572,6 +610,7 @@ export async function POST(request: Request) {
       paymentTid: requiresPayment ? paymentTid : null,
       paymentSender: requiresPayment ? paymentSender : null,
       proofFilePath: savedProofRelative,
+      createdBy: null,
       reviewNote: couponNote,
     };
 

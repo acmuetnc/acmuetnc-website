@@ -4,6 +4,16 @@ export type PaymentStatus =
   | "PAYMENT_VERIFIED"
   | "PAYMENT_REJECTED";
 
+export type RegistrationSource = "ONLINE" | "ADMIN_MANUAL";
+
+export type PaymentMethod = "ONLINE_TRANSFER" | "CASH" | "FREE" | "COMPED";
+
+export type DiscountType =
+  | "NONE"
+  | "COUPON"
+  | "MANUAL_OVERRIDE"
+  | "COUPON_AND_OVERRIDE";
+
 export type InquiryStatus = "OPEN" | "IN_PROGRESS" | "RESOLVED" | "ARCHIVED";
 
 export type MembershipStatus =
@@ -26,6 +36,12 @@ export interface Database {
           track_id: string | null;
           track_label: string | null;
           fee_pkr: number;
+          original_fee_pkr: number;
+          discount_pkr: number;
+          discount_type: DiscountType;
+          coupon_code: string | null;
+          registration_source: RegistrationSource;
+          payment_method: PaymentMethod;
           payment_status: PaymentStatus;
           full_name: string;
           email: string;
@@ -39,6 +55,7 @@ export interface Database {
           jazzcash_sender: string | null;
           proof_storage_bucket: string | null;
           proof_storage_path: string | null;
+          created_by: string | null;
           verified_by: string | null;
           verified_at: string | null;
           admin_notes: string | null;
@@ -55,6 +72,12 @@ export interface Database {
           track_id?: string | null;
           track_label?: string | null;
           fee_pkr?: number;
+          original_fee_pkr?: number;
+          discount_pkr?: number;
+          discount_type?: DiscountType;
+          coupon_code?: string | null;
+          registration_source?: RegistrationSource;
+          payment_method?: PaymentMethod;
           payment_status: PaymentStatus;
           full_name: string;
           email: string;
@@ -68,6 +91,7 @@ export interface Database {
           jazzcash_sender?: string | null;
           proof_storage_bucket?: string | null;
           proof_storage_path?: string | null;
+          created_by?: string | null;
           verified_by?: string | null;
           verified_at?: string | null;
           admin_notes?: string | null;
@@ -83,6 +107,12 @@ export interface Database {
           track_id?: string | null;
           track_label?: string | null;
           fee_pkr?: number;
+          original_fee_pkr?: number;
+          discount_pkr?: number;
+          discount_type?: DiscountType;
+          coupon_code?: string | null;
+          registration_source?: RegistrationSource;
+          payment_method?: PaymentMethod;
           payment_status?: PaymentStatus;
           full_name?: string;
           email?: string;
@@ -96,6 +126,7 @@ export interface Database {
           jazzcash_sender?: string | null;
           proof_storage_bucket?: string | null;
           proof_storage_path?: string | null;
+          created_by?: string | null;
           verified_by?: string | null;
           verified_at?: string | null;
           admin_notes?: string | null;

@@ -5,7 +5,12 @@ import {
   normalizeCouponCode,
 } from "@/lib/gamathon-config-types";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
-import type { PaymentStatus } from "@/lib/supabase/types";
+import type {
+  DiscountType,
+  PaymentMethod,
+  PaymentStatus,
+  RegistrationSource,
+} from "@/lib/supabase/types";
 
 export const LOCAL_DATA_DIR = path.join(process.cwd(), ".data", "registrations");
 export const LOCAL_PROOFS_DIR = path.join(LOCAL_DATA_DIR, "proofs");
@@ -21,6 +26,12 @@ export interface StoredRegistrationRecord {
   trackId: string | null;
   trackLabel: string | null;
   feePkr: number;
+  originalFeePkr?: number;
+  discountPkr?: number;
+  discountType?: DiscountType;
+  couponCode?: string | null;
+  registrationSource?: RegistrationSource;
+  paymentMethod?: PaymentMethod;
   paymentStatus: PaymentStatus;
   fullName: string;
   email: string;
@@ -33,6 +44,7 @@ export interface StoredRegistrationRecord {
   paymentTid: string | null;
   paymentSender: string | null;
   proofFilePath: string | null;
+  createdBy?: string | null;
   verifiedBy?: string | null;
   reviewedAt?: string | null;
   reviewNote?: string | null;
@@ -47,6 +59,12 @@ export interface RegistrationView {
   category: string;
   trackLabel: string | null;
   feePkr: number;
+  originalFeePkr?: number;
+  discountPkr?: number;
+  discountType?: DiscountType;
+  couponCode?: string | null;
+  registrationSource?: RegistrationSource;
+  paymentMethod?: PaymentMethod;
   paymentStatus: PaymentStatus;
   fullName: string;
   email: string;
@@ -59,6 +77,7 @@ export interface RegistrationView {
   paymentTid: string | null;
   paymentSender: string | null;
   hasProof?: boolean;
+  createdBy?: string | null;
   verifiedBy?: string | null;
   verifiedAt?: string | null;
   adminNotes?: string | null;
@@ -110,6 +129,12 @@ export async function findRegistration(
       category: data.category,
       trackLabel: data.track_label,
       feePkr: data.fee_pkr,
+      originalFeePkr: data.original_fee_pkr,
+      discountPkr: data.discount_pkr,
+      discountType: data.discount_type,
+      couponCode: data.coupon_code,
+      registrationSource: data.registration_source,
+      paymentMethod: data.payment_method,
       paymentStatus: data.payment_status,
       fullName: data.full_name,
       email: data.email,
@@ -122,6 +147,7 @@ export async function findRegistration(
       paymentTid: data.jazzcash_tid,
       paymentSender: data.jazzcash_sender,
       hasProof: Boolean(data.proof_storage_bucket && data.proof_storage_path),
+      createdBy: data.created_by,
       verifiedBy: data.verified_by,
       verifiedAt: data.verified_at,
       adminNotes: data.admin_notes,
@@ -141,6 +167,12 @@ export async function findRegistration(
     category: record.category,
     trackLabel: record.trackLabel,
     feePkr: record.feePkr,
+    originalFeePkr: record.originalFeePkr ?? record.feePkr,
+    discountPkr: record.discountPkr ?? 0,
+    discountType: record.discountType ?? "NONE",
+    couponCode: record.couponCode ?? extractCouponCodeFromNotes(record.reviewNote),
+    registrationSource: record.registrationSource ?? "ONLINE",
+    paymentMethod: record.paymentMethod ?? (record.feePkr > 0 ? "ONLINE_TRANSFER" : "FREE"),
     paymentStatus: record.paymentStatus,
     fullName: record.fullName,
     email: record.email,
@@ -153,6 +185,7 @@ export async function findRegistration(
     paymentTid: record.paymentTid,
     paymentSender: record.paymentSender,
     hasProof: Boolean(record.proofFilePath),
+    createdBy: record.createdBy ?? null,
     verifiedBy: record.verifiedBy ?? null,
     verifiedAt: record.reviewedAt ?? null,
     adminNotes: record.reviewNote ?? null,
@@ -184,6 +217,12 @@ export async function listAllRegistrations(): Promise<{
       category: row.category,
       trackLabel: row.track_label,
       feePkr: row.fee_pkr,
+      originalFeePkr: row.original_fee_pkr,
+      discountPkr: row.discount_pkr,
+      discountType: row.discount_type,
+      couponCode: row.coupon_code,
+      registrationSource: row.registration_source,
+      paymentMethod: row.payment_method,
       paymentStatus: row.payment_status,
       fullName: row.full_name,
       email: row.email,
@@ -196,6 +235,7 @@ export async function listAllRegistrations(): Promise<{
       paymentTid: row.jazzcash_tid,
       paymentSender: row.jazzcash_sender,
       hasProof: Boolean(row.proof_storage_bucket && row.proof_storage_path),
+      createdBy: row.created_by,
       verifiedBy: row.verified_by,
       verifiedAt: row.verified_at,
       adminNotes: row.admin_notes,
@@ -213,6 +253,12 @@ export async function listAllRegistrations(): Promise<{
     category: record.category,
     trackLabel: record.trackLabel,
     feePkr: record.feePkr,
+    originalFeePkr: record.originalFeePkr ?? record.feePkr,
+    discountPkr: record.discountPkr ?? 0,
+    discountType: record.discountType ?? "NONE",
+    couponCode: record.couponCode ?? extractCouponCodeFromNotes(record.reviewNote),
+    registrationSource: record.registrationSource ?? "ONLINE",
+    paymentMethod: record.paymentMethod ?? (record.feePkr > 0 ? "ONLINE_TRANSFER" : "FREE"),
     paymentStatus: record.paymentStatus,
     fullName: record.fullName,
     email: record.email,
@@ -225,6 +271,7 @@ export async function listAllRegistrations(): Promise<{
     paymentTid: record.paymentTid,
     paymentSender: record.paymentSender,
     hasProof: Boolean(record.proofFilePath),
+    createdBy: record.createdBy ?? null,
     verifiedBy: record.verifiedBy ?? null,
     verifiedAt: record.reviewedAt ?? null,
     adminNotes: record.reviewNote ?? null,
@@ -334,31 +381,26 @@ export async function countCouponUses(rawCode: string): Promise<number> {
 
   const supabase = getSupabaseAdmin();
   if (supabase) {
-    const { data, error } = await supabase
+    const { count, error } = await supabase
       .from("event_registrations")
-      .select("admin_notes, payment_status")
+      .select("id", { count: "exact", head: true })
       .neq("payment_status", "PAYMENT_REJECTED")
-      .ilike("admin_notes", `%[COUPON:${code}%`);
+      .eq("coupon_code", code);
 
     if (error) {
       console.error("[registration-store] countCouponUses error:", error);
       return 0;
     }
 
-    let count = 0;
-    for (const row of data ?? []) {
-      if (extractCouponCodeFromNotes(row.admin_notes) === code) {
-        count += 1;
-      }
-    }
-    return count;
+    return count ?? 0;
   }
 
   const records = await readLocalRecords();
   let count = 0;
   for (const r of records) {
     if (r.paymentStatus === "PAYMENT_REJECTED") continue;
-    if (extractCouponCodeFromNotes(r.reviewNote) === code) {
+    const usedCode = r.couponCode ?? extractCouponCodeFromNotes(r.reviewNote);
+    if (usedCode === code) {
       count += 1;
     }
   }

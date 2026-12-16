@@ -29,6 +29,8 @@ import {
   type BracketMeta,
 } from "../event-programs";
 import {
+  DISCOUNT_TYPE_META,
+  PAYMENT_METHOD_META,
   STATUS_FILTERS,
   STATUS_META,
   isCashRegistration,
@@ -323,13 +325,15 @@ export function RegistrationsView({
   const exportCsv = () => {
     const rows = [
       [
-        "Pass code", "Status", "Event", "Game", "Track", "Name", "Email", "Phone",
-        "University", "Roll no", "Team", "Teammates", "IGN/UID", "Fee PKR", "TID",
-        "Sender", "Submitted", "Reviewed by", "Note",
+        "Pass code", "Status", "Source", "Payment method", "Event", "Game", "Track", "Name", "Email", "Phone",
+        "University", "Roll no", "Team", "Teammates", "IGN/UID", "Original PKR", "Discount PKR", "Discount type", "Coupon", "Fee PKR", "TID",
+        "Sender", "Submitted", "Created by", "Reviewed by", "Note",
       ],
       ...visible.map((r) => [
         r.passCode,
         STATUS_META[r.paymentStatus].label,
+        r.registrationSource ?? (isCashRegistration(r) ? "ADMIN_MANUAL" : "ONLINE"),
+        r.paymentMethod ?? (r.feePkr === 0 ? "FREE" : isCashRegistration(r) ? "CASH" : "ONLINE_TRANSFER"),
         getProgramMeta(r.category).label,
         r.eventName,
         r.trackLabel,
@@ -341,10 +345,15 @@ export function RegistrationsView({
         r.teamName,
         r.teammates.join(" | "),
         r.gameTag,
+        r.originalFeePkr ?? r.feePkr,
+        r.discountPkr ?? 0,
+        r.discountType ?? "NONE",
+        r.couponCode ?? extractCouponCodeFromNotes(r.adminNotes) ?? "",
         r.feePkr,
         r.paymentTid,
         r.paymentSender,
         formatStamp(r.submittedAt),
+        r.createdBy ?? "",
         r.verifiedBy,
         r.adminNotes,
       ]),
@@ -703,11 +712,41 @@ function RegistrationDetail({
   const program = getProgramMeta(reg.category);
   const reviewable = isReviewable(reg);
   const cash = isCashRegistration(reg);
-  const couponCode = extractCouponCodeFromNotes(reg.adminNotes);
+  const couponCode = reg.couponCode ?? extractCouponCodeFromNotes(reg.adminNotes);
+  const method =
+    reg.paymentMethod ??
+    (reg.feePkr === 0 ? (cash ? "COMPED" : "FREE") : cash ? "CASH" : "ONLINE_TRANSFER");
+  const methodMeta = PAYMENT_METHOD_META[method];
+  const sourceLabel =
+    (reg.registrationSource ?? (cash ? "ADMIN_MANUAL" : "ONLINE")) === "ADMIN_MANUAL"
+      ? "Admin manual"
+      : "Online form";
+  const discountPkr = reg.discountPkr ?? 0;
+  const originalFeePkr = reg.originalFeePkr ?? reg.feePkr + discountPkr;
+  const discountLabel =
+    discountPkr > 0
+      ? `-${formatPkr(discountPkr)} (${DISCOUNT_TYPE_META[reg.discountType ?? (couponCode ? "COUPON" : "MANUAL_OVERRIDE")]})`
+      : null;
   const wa = whatsappHref(reg.phone);
 
   const facts: [string, ReactNode][] = [
-    ["Fee", reg.feePkr === 0 ? "Free" : formatPkr(reg.feePkr)],
+    [
+      "Fee",
+      discountPkr > 0 ? (
+        <span className="inline-flex items-baseline gap-1.5 tabular-data">
+          <span>{reg.feePkr === 0 ? "Free" : formatPkr(reg.feePkr)}</span>
+          <span className="font-mono text-xs text-[#787878] line-through">
+            {formatPkr(originalFeePkr)}
+          </span>
+        </span>
+      ) : reg.feePkr === 0 ? (
+        "Free"
+      ) : (
+        formatPkr(reg.feePkr)
+      ),
+    ],
+    ["Channel", `${sourceLabel} · ${methodMeta.label}`],
+    ...(discountLabel ? ([["Discount", discountLabel]] as [string, ReactNode][]) : []),
     ...(reg.feePkr > 0
       ? ([
           ["TID", reg.paymentTid ? <CopyText key="tid" value={reg.paymentTid} label="TID" className="font-mono" /> : "—"],
@@ -726,8 +765,11 @@ function RegistrationDetail({
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <Badge color={meta.color}>{meta.label}</Badge>
-            {cash && <Badge color="#34d399">Cash</Badge>}
+            <Badge color={methodMeta.color}>{methodMeta.label}</Badge>
             {couponCode && <Badge color="#C9A3FF">{couponCode}</Badge>}
+            {discountPkr > 0 && !couponCode && (
+              <Badge color="#F59E0B">-{formatPkr(discountPkr)}</Badge>
+            )}
             <CopyText value={reg.passCode} label="pass code" className="font-mono text-sm font-bold text-[#FF6B1A]" />
           </div>
           <IconBtn label="Close" tone="ghost" onClick={onClose} className="h-8 w-8">
@@ -830,8 +872,13 @@ function RegistrationDetail({
           </div>
         )}
 
-        {(reg.verifiedBy || reg.adminNotes) && (
+        {(reg.createdBy || reg.verifiedBy || reg.adminNotes) && (
           <div className="mt-5 space-y-1 border-t border-white/10 pt-4 text-xs text-[#787878]">
+            {reg.createdBy && (
+              <p>
+                Recorded by <span className="text-[#D4D4D4]">{reg.createdBy}</span>
+              </p>
+            )}
             {reg.verifiedBy && (
               <p>
                 Reviewed by <span className="text-[#D4D4D4]">{reg.verifiedBy}</span>

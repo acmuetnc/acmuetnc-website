@@ -142,13 +142,21 @@ export function AdminLogin({
                 </div>
               )}
 
-              <OchiButton
-                type="submit"
-                title={busy ? "Signing in" : "Sign in"}
-                variant="orange"
-                disabled={busy}
-                icon={<LogIn size={16} aria-hidden="true" />}
-              />
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <OchiButton
+                  type="submit"
+                  title={busy ? "Signing in" : "Sign in"}
+                  variant="orange"
+                  disabled={busy}
+                  icon={<LogIn size={16} aria-hidden="true" />}
+                />
+                <Link
+                  href="/admin/forgot-password"
+                  className="font-neue text-sm text-[#A3A3A3] underline decoration-white/25 underline-offset-4 transition-colors hover:text-[#F1F1F1] hover:decoration-[#FF6B1A]"
+                >
+                  Forgot password?
+                </Link>
+              </div>
             </form>
           )}
         </section>

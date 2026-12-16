@@ -24,7 +24,11 @@ import {
   type StoredRegistrationRecord,
 } from "@/lib/registration-store";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
-import type { PaymentStatus } from "@/lib/supabase/types";
+import type {
+  DiscountType,
+  PaymentMethod,
+  PaymentStatus,
+} from "@/lib/supabase/types";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -95,7 +99,6 @@ interface ManualCashPayload {
   receiptNumber?: unknown;
   collectedBy?: unknown;
   couponCode?: unknown;
-  feeOverridePkr?: unknown;
   adminNotes?: unknown;
   sendEmail?: unknown;
 }
@@ -285,9 +288,14 @@ export async function POST(request: Request) {
     }
 
     const selectedTrack = event.tracks?.find((t) => t.id === trackId) ?? null;
-    const defaultFeePkr = selectedTrack ? selectedTrack.feePkr : event.feePkr;
+    const defaultFeePkr = event.feeIsTbd
+      ? 0
+      : selectedTrack
+        ? selectedTrack.feePkr
+        : event.feePkr;
 
     let effectiveFeePkr = defaultFeePkr;
+    let appliedCouponCode: string | null = null;
     let couponTag: string | null = null;
 
     if (rawCouponCode) {
@@ -307,23 +315,18 @@ export async function POST(request: Request) {
         );
       }
       effectiveFeePkr = evalResult.finalFeePkr;
-      couponTag = formatCouponTag(evalResult.coupon.code, evalResult.discountPkr);
+      if (evalResult.discountPkr > 0) {
+        appliedCouponCode = normalizeCouponCode(evalResult.coupon.code);
+        couponTag = formatCouponTag(evalResult.coupon.code, evalResult.discountPkr);
+      }
     }
 
-    if (
-      body.feeOverridePkr !== undefined &&
-      body.feeOverridePkr !== null &&
-      body.feeOverridePkr !== ""
-    ) {
-      const parsed = Number(body.feeOverridePkr);
-      if (!Number.isFinite(parsed) || parsed < 0 || parsed > 100_000) {
-        return NextResponse.json(
-          { error: "Cash amount must be a valid number between 0 and 100,000 PKR." },
-          { status: 400, headers: NO_STORE }
-        );
-      }
-      effectiveFeePkr = Math.round(parsed);
-    }
+    const originalFeePkr = Math.max(defaultFeePkr, effectiveFeePkr);
+    const discountPkr = Math.max(0, originalFeePkr - effectiveFeePkr);
+    const discountType: DiscountType =
+      discountPkr > 0 && appliedCouponCode ? "COUPON" : "NONE";
+    const couponCode = discountType === "COUPON" ? appliedCouponCode : null;
+    const paymentMethod: PaymentMethod = effectiveFeePkr > 0 ? "CASH" : "FREE";
 
     const adminNotes =
       [couponTag, rawAdminNotes].filter(Boolean).join(" · ") || null;
@@ -354,6 +357,12 @@ export async function POST(request: Request) {
       category: event.category,
       trackLabel: selectedTrack?.label ?? null,
       feePkr: effectiveFeePkr,
+      originalFeePkr,
+      discountPkr,
+      discountType,
+      couponCode,
+      registrationSource: "ADMIN_MANUAL",
+      paymentMethod,
       paymentStatus,
       fullName,
       email,
@@ -366,6 +375,7 @@ export async function POST(request: Request) {
       paymentTid,
       paymentSender,
       hasProof: false,
+      createdBy: auth.user.email,
       verifiedBy: auth.user.email,
       verifiedAt: submittedAt,
       adminNotes,
@@ -386,6 +396,12 @@ export async function POST(request: Request) {
           track_id: selectedTrack?.id ?? null,
           track_label: selectedTrack?.label ?? null,
           fee_pkr: effectiveFeePkr,
+          original_fee_pkr: originalFeePkr,
+          discount_pkr: discountPkr,
+          discount_type: discountType,
+          coupon_code: couponCode,
+          registration_source: "ADMIN_MANUAL",
+          payment_method: paymentMethod,
           payment_status: paymentStatus,
           full_name: fullName,
           email,
@@ -399,6 +415,7 @@ export async function POST(request: Request) {
           jazzcash_sender: paymentSender,
           proof_storage_bucket: null,
           proof_storage_path: null,
+          created_by: auth.user.email,
           verified_by: auth.user.email,
           verified_at: submittedAt,
           admin_notes: adminNotes,
@@ -425,6 +442,12 @@ export async function POST(request: Request) {
         trackId: selectedTrack?.id ?? null,
         trackLabel: selectedTrack?.label ?? null,
         feePkr: effectiveFeePkr,
+        originalFeePkr,
+        discountPkr,
+        discountType,
+        couponCode,
+        registrationSource: "ADMIN_MANUAL",
+        paymentMethod,
         paymentStatus,
         fullName,
         email,
@@ -437,6 +460,7 @@ export async function POST(request: Request) {
         paymentTid,
         paymentSender,
         proofFilePath: null,
+        createdBy: auth.user.email,
         verifiedBy: auth.user.email,
         reviewedAt: submittedAt,
         reviewNote: adminNotes,

@@ -69,8 +69,14 @@ const NAV: { id: AdminSection; label: string; short: string; icon: LucideIcon }[
 
 type Toast = { tone: "ok" | "error"; text: string } | null;
 
+const AUTH_STANDALONE_PATHS = new Set([
+  "/admin/forgot-password",
+  "/admin/reset-password",
+]);
+
 function sectionFromPathname(pathname: string | null): AdminSection | null {
   if (!pathname) return null;
+  if (AUTH_STANDALONE_PATHS.has(pathname)) return null;
   if (pathname === "/admin") return "overview";
   if (!pathname.startsWith("/admin/")) return null;
   const seg = pathname.slice("/admin/".length).split("/")[0] as AdminSection;
@@ -85,6 +91,7 @@ export function AdminDashboard() {
   const [session, setSession] = useState<Session | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [fallbackSection, setFallbackSection] = useState<AdminSection>("overview");
+  const isAuthStandalone = Boolean(pathname && AUTH_STANDALONE_PATHS.has(pathname));
   const routeSection = sectionFromPathname(pathname);
   const isAdminRoute = routeSection !== null;
   const section: AdminSection = routeSection ?? fallbackSection;
@@ -133,15 +140,18 @@ export function AdminDashboard() {
     });
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, next) => {
+    } = supabase.auth.onAuthStateChange((event, next) => {
       setSession(next);
       setAuthReady(true);
+      if (event === "PASSWORD_RECOVERY" && !isAuthStandalone) {
+        router.replace("/admin/reset-password");
+      }
     });
     return () => {
       mounted = false;
       subscription.unsubscribe();
     };
-  }, [supabase]);
+  }, [supabase, isAuthStandalone, router]);
 
   /* ------------------------------ Path routing ----------------------------- */
   // Seamlessly migrate legacy /admin#<section> bookmarks to /admin/<section>.
@@ -296,7 +306,7 @@ export function AdminDashboard() {
   useEffect(() => {
     refreshRef.current = refreshAll;
   }, [refreshAll]);
-  const signedIn = Boolean(token);
+  const signedIn = Boolean(token) && !isAuthStandalone;
   useEffect(() => {
     if (!signedIn) return;
     const raf = requestAnimationFrame(() => refreshRef.current(true));
@@ -462,6 +472,9 @@ export function AdminDashboard() {
   const syncing = regLoading || configLoading || sideLoading || hierarchyLoading;
 
   /* ------------------------------ Early views ------------------------------ */
+  if (isAuthStandalone) {
+    return null;
+  }
   if (!authReady) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#111111]">

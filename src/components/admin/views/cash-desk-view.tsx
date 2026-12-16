@@ -169,8 +169,6 @@ export function CashDeskView({
       return adminEmail;
     }
   });
-  const [customFeeEnabled, setCustomFeeEnabled] = useState(false);
-  const [customFeePkr, setCustomFeePkr] = useState("");
   const [adminNotes, setAdminNotes] = useState("");
 
   const [submitting, setSubmitting] = useState(false);
@@ -204,7 +202,7 @@ export function CashDeskView({
     const map = new Map<string, number>();
     for (const r of registrations) {
       if (r.paymentStatus === "PAYMENT_REJECTED") continue;
-      const code = extractCouponCodeFromNotes(r.adminNotes);
+      const code = r.couponCode ?? extractCouponCodeFromNotes(r.adminNotes);
       if (code) map.set(code, (map.get(code) ?? 0) + 1);
     }
     return map;
@@ -264,15 +262,7 @@ export function CashDeskView({
   }, [appliedCouponCode, selectedEvent, coupons, baseFeePkr, couponUseCounts]);
 
   const validCoupon = couponEval?.valid && couponEval.coupon ? couponEval : null;
-  const discountedFeePkr = validCoupon ? validCoupon.finalFeePkr : baseFeePkr;
-
-  const effectiveFeePkr = useMemo(() => {
-    if (!customFeeEnabled) return discountedFeePkr;
-    const parsed = Number(customFeePkr);
-    return Number.isFinite(parsed) && parsed >= 0
-      ? Math.round(parsed)
-      : discountedFeePkr;
-  }, [customFeeEnabled, customFeePkr, discountedFeePkr]);
+  const effectiveFeePkr = validCoupon ? validCoupon.finalFeePkr : baseFeePkr;
 
   const quickCoupons = useMemo(() => {
     if (!selectedEvent || baseFeePkr <= 0) return [];
@@ -314,8 +304,6 @@ export function CashDeskView({
   const handleSelectEvent = (ev: ChapterEvent) => {
     setSelectedEventId(ev.id);
     setTrackId(ev.tracks?.[0]?.id ?? "");
-    setCustomFeeEnabled(false);
-    setCustomFeePkr("");
     setCouponFeedback(null);
     setFormError(null);
     const needed = Math.max(0, ev.minTeamSize - 1);
@@ -349,8 +337,6 @@ export function CashDeskView({
     setAppliedCouponCode(res.coupon.code);
     setCouponInput(res.coupon.code);
     setCouponFeedback(null);
-    setCustomFeeEnabled(false);
-    setCustomFeePkr("");
   };
 
   const clearCoupon = () => {
@@ -374,8 +360,6 @@ export function CashDeskView({
     setAppliedCouponCode(null);
     setCouponInput("");
     setCouponFeedback(null);
-    setCustomFeeEnabled(false);
-    setCustomFeePkr("");
     setAdminNotes("");
     setFormError(null);
     if (focusName) {
@@ -423,7 +407,6 @@ export function CashDeskView({
           receiptNumber,
           collectedBy: collectedBy.trim() || adminEmail,
           couponCode: validCoupon ? validCoupon.coupon?.code : undefined,
-          feeOverridePkr: customFeeEnabled ? effectiveFeePkr : undefined,
           adminNotes,
           sendEmail: sendEmail && Boolean(email.trim()),
         }),
@@ -471,6 +454,10 @@ export function CashDeskView({
         "Team",
         "Teammates",
         "IGN / UID",
+        "Method",
+        "Original PKR",
+        "Discount PKR",
+        "Discount Type",
         "Cash PKR",
         "Coupon",
         "Receipt Ref",
@@ -491,11 +478,15 @@ export function CashDeskView({
         r.teamName ?? "",
         r.teammates.join("; "),
         r.gameTag ?? "",
+        r.paymentMethod ?? (r.feePkr > 0 ? "CASH" : "COMPED"),
+        r.originalFeePkr ?? r.feePkr,
+        r.discountPkr ?? 0,
+        r.discountType ?? "NONE",
         r.feePkr,
-        extractCouponCodeFromNotes(r.adminNotes) ?? "",
+        r.couponCode ?? extractCouponCodeFromNotes(r.adminNotes) ?? "",
         r.paymentTid ?? "",
         r.paymentSender ?? "",
-        r.verifiedBy ?? "",
+        r.createdBy ?? r.verifiedBy ?? "",
         r.adminNotes ?? "",
       ]),
     ];
@@ -700,7 +691,6 @@ export function CashDeskView({
                           type="button"
                           onClick={() => {
                             setTrackId(tr.id);
-                            setCustomFeeEnabled(false);
                           }}
                           className={cx(
                             "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors",
@@ -1049,35 +1039,6 @@ export function CashDeskView({
                           className={FIELD_INPUT}
                         />
                       </Label>
-
-                      <div className="sm:col-span-2">
-                        <Toggle
-                          compact
-                          checked={customFeeEnabled}
-                          onChange={(next) => {
-                            setCustomFeeEnabled(next);
-                            if (next && !customFeePkr) {
-                              setCustomFeePkr(String(discountedFeePkr));
-                            }
-                          }}
-                          label="Custom cash override"
-                          hint="Manually set collected PKR instead of game/coupon total"
-                        />
-                      </div>
-
-                      {customFeeEnabled && (
-                        <Label text="Cash collected (PKR)" hint="0 = Free" className="sm:col-span-2">
-                          <input
-                            type="number"
-                            min={0}
-                            max={100000}
-                            step={50}
-                            value={customFeePkr}
-                            onChange={(e) => setCustomFeePkr(e.target.value)}
-                            className={FIELD_INPUT}
-                          />
-                        </Label>
-                      )}
                     </div>
                   )}
                 </div>
@@ -1287,7 +1248,10 @@ export function CashDeskView({
               <div className="divide-y divide-white/[0.08]">
                 {filteredLedger.map((r) => {
                   const wa = buildPassWhatsAppHref(r);
-                  const usedCoupon = extractCouponCodeFromNotes(r.adminNotes);
+                  const usedCoupon =
+                    r.couponCode ?? extractCouponCodeFromNotes(r.adminNotes);
+                  const isComped = r.paymentMethod === "COMPED";
+                  const discount = r.discountPkr ?? 0;
                   return (
                     <div
                       key={r.passCode}
@@ -1300,9 +1264,16 @@ export function CashDeskView({
                             label="pass code"
                             className="font-mono text-xs font-bold text-[#FF6B1A]"
                           />
-                          <Badge color="#34d399">
-                            {r.feePkr > 0 ? formatPkr(r.feePkr) : "Free"}
+                          <Badge color={isComped ? "#F59E0B" : "#34d399"}>
+                            {r.feePkr > 0
+                              ? formatPkr(r.feePkr)
+                              : isComped
+                                ? "Comped"
+                                : "Free"}
                           </Badge>
+                          {discount > 0 && !usedCoupon && (
+                            <Badge color="#F59E0B">-{formatPkr(discount)}</Badge>
+                          )}
                           {usedCoupon && <Badge color="#C9A3FF">{usedCoupon}</Badge>}
                           <span className="font-mono text-[11px] text-[#737373]">
                             {timeAgo(r.submittedAt)}

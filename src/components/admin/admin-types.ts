@@ -1,7 +1,10 @@
 import type {
+  DiscountType,
   InquiryStatus,
   MembershipStatus,
+  PaymentMethod,
   PaymentStatus,
+  RegistrationSource,
 } from "@/lib/supabase/types";
 
 export type AdminSection =
@@ -82,6 +85,12 @@ export interface AdminRegistration {
   category: string;
   trackLabel: string | null;
   feePkr: number;
+  originalFeePkr?: number;
+  discountPkr?: number;
+  discountType?: DiscountType;
+  couponCode?: string | null;
+  registrationSource?: RegistrationSource;
+  paymentMethod?: PaymentMethod;
   paymentStatus: PaymentStatus;
   fullName: string;
   email: string;
@@ -94,6 +103,7 @@ export interface AdminRegistration {
   paymentTid: string | null;
   paymentSender: string | null;
   hasProof?: boolean;
+  createdBy?: string | null;
   verifiedBy?: string | null;
   verifiedAt?: string | null;
   adminNotes?: string | null;
@@ -202,9 +212,31 @@ export function matchesQuery(r: AdminRegistration, query: string): boolean {
   return haystack.includes(query);
 }
 
+export const PAYMENT_METHOD_META: Record<
+  PaymentMethod,
+  { label: string; color: string }
+> = {
+  ONLINE_TRANSFER: { label: "Online transfer", color: "#38BDF8" },
+  CASH: { label: "Cash desk", color: "#34d399" },
+  FREE: { label: "Free", color: "#C9A3FF" },
+  COMPED: { label: "Comped", color: "#F59E0B" },
+};
+
+export const DISCOUNT_TYPE_META: Record<DiscountType, string> = {
+  NONE: "None",
+  COUPON: "Coupon",
+  MANUAL_OVERRIDE: "Manual override",
+  COUPON_AND_OVERRIDE: "Coupon + override",
+};
+
 export function isCashRegistration(
-  r: Pick<AdminRegistration, "paymentTid" | "paymentSender">
+  r: Pick<
+    AdminRegistration,
+    "paymentTid" | "paymentSender" | "registrationSource" | "paymentMethod"
+  >
 ): boolean {
+  if (r.registrationSource === "ADMIN_MANUAL") return true;
+  if (r.paymentMethod === "CASH" || r.paymentMethod === "COMPED") return true;
   const tid = (r.paymentTid ?? "").trim().toUpperCase();
   const sender = (r.paymentSender ?? "").trim().toLowerCase();
   return tid.startsWith("CASH") || sender.startsWith("cash desk");

@@ -89,7 +89,7 @@ export function CouponsView({
     const map = new Map<string, number>();
     for (const r of registrations) {
       if (r.paymentStatus === "PAYMENT_REJECTED") continue;
-      const code = extractCouponCodeFromNotes(r.adminNotes);
+      const code = r.couponCode ?? extractCouponCodeFromNotes(r.adminNotes);
       if (code) map.set(code, (map.get(code) ?? 0) + 1);
     }
     return map;
