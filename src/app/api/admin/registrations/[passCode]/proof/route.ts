@@ -6,7 +6,9 @@ export async function GET(
   request: Request,
   context: { params: Promise<{ passCode: string }> }
 ) {
-  const auth = await verifyAdminRequest(request);
+  const auth = await verifyAdminRequest(request, {
+    permission: "registrations:proof",
+  });
   if (!auth.ok) {
     return NextResponse.json(
       { error: auth.error },

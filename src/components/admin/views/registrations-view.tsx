@@ -79,6 +79,9 @@ export interface RegistrationsViewProps {
     note?: string
   ) => Promise<boolean>;
   onOpenCashDesk?: () => void;
+  canReviewPayments?: boolean;
+  canViewProofs?: boolean;
+  sponsoredOnly?: boolean;
 }
 
 type ProofCache = Record<string, { url: string | null; error: string | null }>;
@@ -104,12 +107,16 @@ export function RegistrationsView({
   busyPassCode,
   onReview,
   onOpenCashDesk,
+  canReviewPayments = true,
+  canViewProofs = true,
+  sponsoredOnly = false,
 }: RegistrationsViewProps) {
   const [programChoice, setProgramChoice] = useState<string | null>(initial.program ?? null);
   const [bracketId, setBracketId] = useState<string>(initial.bracket ?? "ALL");
   const [status, setStatus] = useState<StatusFilter>(
     initial.status ??
-      (registrations.some((r) => r.paymentStatus === "PROOF_SUBMITTED_PENDING_VERIFY")
+      (!sponsoredOnly &&
+      registrations.some((r) => r.paymentStatus === "PROOF_SUBMITTED_PENDING_VERIFY")
         ? "PROOF_SUBMITTED_PENDING_VERIFY"
         : "ALL")
   );
@@ -233,7 +240,7 @@ export function RegistrationsView({
 
   // Load the selected receipt, and quietly prefetch the next one in the queue.
   useEffect(() => {
-    if (!selectedReg) return;
+    if (!canViewProofs || !selectedReg) return;
     const idx = visible.findIndex((r) => r.passCode === selectedReg.passCode);
     const targets = [selectedReg, visible[idx + 1]].filter(
       (r): r is AdminRegistration => Boolean(r?.hasProof) && !(r!.passCode in proofs)
@@ -243,7 +250,7 @@ export function RegistrationsView({
       for (const r of targets) void loadProof(r.passCode);
     });
     return () => cancelAnimationFrame(raf);
-  }, [selectedReg, visible, proofs, loadProof]);
+  }, [canViewProofs, selectedReg, visible, proofs, loadProof]);
 
   /* -------------------------------- Actions -------------------------------- */
 
@@ -306,10 +313,20 @@ export function RegistrationsView({
         setSelected(null);
         setSheetOpen(false);
       } else if (selectedReg) {
-        if (key === "v" && isReviewable(selectedReg) && selectedReg.paymentStatus !== "PAYMENT_VERIFIED") {
+        if (
+          canReviewPayments &&
+          key === "v" &&
+          isReviewable(selectedReg) &&
+          selectedReg.paymentStatus !== "PAYMENT_VERIFIED"
+        ) {
           e.preventDefault();
           void verify(selectedReg);
-        } else if (key === "x" && isReviewable(selectedReg) && selectedReg.paymentStatus !== "PAYMENT_REJECTED") {
+        } else if (
+          canReviewPayments &&
+          key === "x" &&
+          isReviewable(selectedReg) &&
+          selectedReg.paymentStatus !== "PAYMENT_REJECTED"
+        ) {
           e.preventDefault();
           setDeclineModal({ reg: selectedReg, note: "" });
         } else if (key === "t") {
@@ -320,44 +337,78 @@ export function RegistrationsView({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [visible, selected, selectedReg, select, verify, declineModal, ticketReg, proofModal]);
+  }, [
+    canReviewPayments,
+    visible,
+    selected,
+    selectedReg,
+    select,
+    verify,
+    declineModal,
+    ticketReg,
+    proofModal,
+  ]);
 
   const exportCsv = () => {
-    const rows = [
-      [
-        "Pass code", "Status", "Source", "Payment method", "Event", "Game", "Track", "Name", "Email", "Phone",
-        "University", "Roll no", "Team", "Teammates", "IGN/UID", "Original PKR", "Discount PKR", "Discount type", "Coupon", "Fee PKR", "TID",
-        "Sender", "Submitted", "Created by", "Reviewed by", "Note",
-      ],
-      ...visible.map((r) => [
-        r.passCode,
-        STATUS_META[r.paymentStatus].label,
-        r.registrationSource ?? (isCashRegistration(r) ? "ADMIN_MANUAL" : "ONLINE"),
-        r.paymentMethod ?? (r.feePkr === 0 ? "FREE" : isCashRegistration(r) ? "CASH" : "ONLINE_TRANSFER"),
-        getProgramMeta(r.category).label,
-        r.eventName,
-        r.trackLabel,
-        r.fullName,
-        r.email,
-        r.phone,
-        r.university,
-        r.rollNumber,
-        r.teamName,
-        r.teammates.join(" | "),
-        r.gameTag,
-        r.originalFeePkr ?? r.feePkr,
-        r.discountPkr ?? 0,
-        r.discountType ?? "NONE",
-        r.couponCode ?? extractCouponCodeFromNotes(r.adminNotes) ?? "",
-        r.feePkr,
-        r.paymentTid,
-        r.paymentSender,
-        formatStamp(r.submittedAt),
-        r.createdBy ?? "",
-        r.verifiedBy,
-        r.adminNotes,
-      ]),
-    ];
+    const rows = sponsoredOnly
+      ? [
+          [
+            "Pass code", "Status", "Event", "Game", "Track", "Name", "Email", "Phone",
+            "University", "Roll no", "Team", "Teammates", "IGN/UID", "Fee PKR", "Submitted",
+          ],
+          ...visible.map((r) => [
+            r.passCode,
+            STATUS_META[r.paymentStatus].label,
+            getProgramMeta(r.category).label,
+            r.eventName,
+            r.trackLabel,
+            r.fullName,
+            r.email,
+            r.phone,
+            r.university,
+            r.rollNumber,
+            r.teamName,
+            r.teammates.join(" | "),
+            r.gameTag,
+            r.feePkr,
+            formatStamp(r.submittedAt),
+          ]),
+        ]
+      : [
+          [
+            "Pass code", "Status", "Source", "Payment method", "Event", "Game", "Track", "Name", "Email", "Phone",
+            "University", "Roll no", "Team", "Teammates", "IGN/UID", "Original PKR", "Discount PKR", "Discount type", "Coupon", "Fee PKR", "TID",
+            "Sender", "Submitted", "Created by", "Reviewed by", "Note",
+          ],
+          ...visible.map((r) => [
+            r.passCode,
+            STATUS_META[r.paymentStatus].label,
+            r.registrationSource ?? (isCashRegistration(r) ? "ADMIN_MANUAL" : "ONLINE"),
+            r.paymentMethod ?? (r.feePkr === 0 ? "FREE" : isCashRegistration(r) ? "CASH" : "ONLINE_TRANSFER"),
+            getProgramMeta(r.category).label,
+            r.eventName,
+            r.trackLabel,
+            r.fullName,
+            r.email,
+            r.phone,
+            r.university,
+            r.rollNumber,
+            r.teamName,
+            r.teammates.join(" | "),
+            r.gameTag,
+            r.originalFeePkr ?? r.feePkr,
+            r.discountPkr ?? 0,
+            r.discountType ?? "NONE",
+            r.couponCode ?? extractCouponCodeFromNotes(r.adminNotes) ?? "",
+            r.feePkr,
+            r.paymentTid,
+            r.paymentSender,
+            formatStamp(r.submittedAt),
+            r.createdBy ?? "",
+            r.verifiedBy,
+            r.adminNotes,
+          ]),
+        ];
     const bracketName = brackets.find((b) => b.meta.id === activeBracketId)?.meta.name ?? "";
     const scope = [activeProgram?.shortLabel ?? "all", activeBracketId === "ALL" ? "" : bracketName]
       .filter(Boolean)
@@ -386,6 +437,9 @@ export function RegistrationsView({
       reg={selectedReg}
       proof={proofs[selectedReg.passCode]}
       busy={busyPassCode === selectedReg.passCode}
+      canReviewPayments={canReviewPayments}
+      canViewProofs={canViewProofs}
+      sponsoredOnly={sponsoredOnly}
       onClose={() => {
         setSelected(null);
         setSheetOpen(false);
@@ -409,12 +463,22 @@ export function RegistrationsView({
   return (
     <div>
       <PageHeader
-        title="Registrations"
+        title={sponsoredOnly ? "Sponsored games" : "Registrations"}
         meta={
-          <span className="tabular-data">
-            {scopeTally.total} total · {scopeTally.pending} to review ·{" "}
-            {formatPkr(scopeTally.revenuePkr)} verified
-          </span>
+          sponsoredOnly ? (
+            <span className="inline-flex flex-wrap items-center gap-2 tabular-data">
+              <Badge color="#C9A3FF">Sponsor portal</Badge>
+              <span>
+                {scopeTally.total} {scopeTally.total === 1 ? "player" : "players"} across{" "}
+                {brackets.length} sponsored {brackets.length === 1 ? "bracket" : "brackets"}
+              </span>
+            </span>
+          ) : (
+            <span className="tabular-data">
+              {scopeTally.total} total · {scopeTally.pending} to review ·{" "}
+              {formatPkr(scopeTally.revenuePkr)} verified
+            </span>
+          )
         }
         actions={
           <>
@@ -530,6 +594,7 @@ export function RegistrationsView({
                   active={r.passCode === selected}
                   showGame={activeBracketId === "ALL"}
                   busy={busyPassCode === r.passCode}
+                  canReviewPayments={canReviewPayments}
                   onSelect={() => select(r.passCode)}
                   onVerify={() => void verify(r)}
                   onDecline={() => setDeclineModal({ reg: r, note: "" })}
@@ -541,8 +606,12 @@ export function RegistrationsView({
           {visible.length > 0 && (
             <p className="mt-5 hidden items-center gap-3 font-mono text-[10.5px] text-[#5f5f5f] lg:flex">
               <span className="inline-flex items-center gap-1"><Kbd>J</Kbd><Kbd>K</Kbd> move</span>
-              <span className="inline-flex items-center gap-1"><Kbd>V</Kbd> verify</span>
-              <span className="inline-flex items-center gap-1"><Kbd>X</Kbd> decline</span>
+              {canReviewPayments && (
+                <>
+                  <span className="inline-flex items-center gap-1"><Kbd>V</Kbd> verify</span>
+                  <span className="inline-flex items-center gap-1"><Kbd>X</Kbd> decline</span>
+                </>
+              )}
               <span className="inline-flex items-center gap-1"><Kbd>T</Kbd> ticket</span>
               <span className="inline-flex items-center gap-1"><Kbd>/</Kbd> search</span>
             </p>
@@ -601,6 +670,7 @@ function RegistrationListRow({
   active,
   showGame,
   busy,
+  canReviewPayments,
   onSelect,
   onVerify,
   onDecline,
@@ -609,6 +679,7 @@ function RegistrationListRow({
   active: boolean;
   showGame: boolean;
   busy: boolean;
+  canReviewPayments: boolean;
   onSelect: () => void;
   onVerify: () => void;
   onDecline: () => void;
@@ -667,7 +738,7 @@ function RegistrationListRow({
 
       {/* Inline quick review for the queue */}
       <span className="flex w-[78px] justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
-        {pending ? (
+        {canReviewPayments && pending ? (
           <>
             <IconBtn label={`Verify ${reg.passCode}`} tone="success" disabled={busy} onClick={onVerify} className="h-8 w-8">
               <Check className="h-4 w-4" aria-hidden="true" />
@@ -692,6 +763,9 @@ function RegistrationDetail({
   reg,
   proof,
   busy,
+  canReviewPayments,
+  canViewProofs,
+  sponsoredOnly,
   onClose,
   onVerify,
   onDecline,
@@ -701,6 +775,9 @@ function RegistrationDetail({
   reg: AdminRegistration;
   proof?: { url: string | null; error: string | null };
   busy: boolean;
+  canReviewPayments: boolean;
+  canViewProofs: boolean;
+  sponsoredOnly: boolean;
   onClose: () => void;
   onVerify: () => void;
   onDecline: () => void;
@@ -710,9 +787,11 @@ function RegistrationDetail({
   const meta = STATUS_META[reg.paymentStatus];
   const bracket = getBracketMeta(reg);
   const program = getProgramMeta(reg.category);
-  const reviewable = isReviewable(reg);
-  const cash = isCashRegistration(reg);
-  const couponCode = reg.couponCode ?? extractCouponCodeFromNotes(reg.adminNotes);
+  const reviewable = canReviewPayments && isReviewable(reg);
+  const cash = !sponsoredOnly && isCashRegistration(reg);
+  const couponCode = sponsoredOnly
+    ? null
+    : (reg.couponCode ?? extractCouponCodeFromNotes(reg.adminNotes));
   const method =
     reg.paymentMethod ??
     (reg.feePkr === 0 ? (cash ? "COMPED" : "FREE") : cash ? "CASH" : "ONLINE_TRANSFER");
@@ -721,7 +800,7 @@ function RegistrationDetail({
     (reg.registrationSource ?? (cash ? "ADMIN_MANUAL" : "ONLINE")) === "ADMIN_MANUAL"
       ? "Admin manual"
       : "Online form";
-  const discountPkr = reg.discountPkr ?? 0;
+  const discountPkr = sponsoredOnly ? 0 : (reg.discountPkr ?? 0);
   const originalFeePkr = reg.originalFeePkr ?? reg.feePkr + discountPkr;
   const discountLabel =
     discountPkr > 0
@@ -745,9 +824,11 @@ function RegistrationDetail({
         formatPkr(reg.feePkr)
       ),
     ],
-    ["Channel", `${sourceLabel} · ${methodMeta.label}`],
+    ...(!sponsoredOnly
+      ? ([["Channel", `${sourceLabel} · ${methodMeta.label}`]] as [string, ReactNode][])
+      : []),
     ...(discountLabel ? ([["Discount", discountLabel]] as [string, ReactNode][]) : []),
-    ...(reg.feePkr > 0
+    ...(!sponsoredOnly && reg.feePkr > 0
       ? ([
           ["TID", reg.paymentTid ? <CopyText key="tid" value={reg.paymentTid} label="TID" className="font-mono" /> : "—"],
           ["Sender", reg.paymentSender || "—"],
@@ -765,7 +846,7 @@ function RegistrationDetail({
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <Badge color={meta.color}>{meta.label}</Badge>
-            <Badge color={methodMeta.color}>{methodMeta.label}</Badge>
+            {!sponsoredOnly && <Badge color={methodMeta.color}>{methodMeta.label}</Badge>}
             {couponCode && <Badge color="#C9A3FF">{couponCode}</Badge>}
             {discountPkr > 0 && !couponCode && (
               <Badge color="#F59E0B">-{formatPkr(discountPkr)}</Badge>
@@ -835,7 +916,7 @@ function RegistrationDetail({
         )}
 
         {/* Receipt */}
-        {reg.feePkr > 0 && (
+        {!sponsoredOnly && reg.feePkr > 0 && (canViewProofs || cash) && (
           <div className="mt-5">
             <p className={EYEBROW}>Receipt</p>
             <div className="mt-2 overflow-hidden rounded-[14px] border border-white/10 bg-[#111111]">

@@ -11,6 +11,7 @@ const SECTION_TITLES: Record<AdminSection, string> = {
   gamathon: "Gamathon",
   inbox: "Inbox",
   members: "Members",
+  access: "Access & Roles",
 };
 
 export function generateStaticParams() {

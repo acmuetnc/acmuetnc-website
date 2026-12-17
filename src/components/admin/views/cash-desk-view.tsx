@@ -70,7 +70,7 @@ interface CashDeskViewProps {
   onCreated: (reg: AdminRegistration) => void;
   onNotify: (tone: "ok" | "error", text: string) => void;
   onOpenRegistrations: (gameId?: string) => void;
-  onOpenCoupons: () => void;
+  onOpenCoupons?: () => void;
 }
 
 interface IssuedPassState {
@@ -509,13 +509,15 @@ export function CashDeskView({
         }
         actions={
           <>
-            <Btn
-              size="sm"
-              icon={<Tag className="h-3.5 w-3.5" />}
-              onClick={onOpenCoupons}
-            >
-              Coupons
-            </Btn>
+            {onOpenCoupons && (
+              <Btn
+                size="sm"
+                icon={<Tag className="h-3.5 w-3.5" />}
+                onClick={onOpenCoupons}
+              >
+                Coupons
+              </Btn>
+            )}
             <Btn
               size="sm"
               icon={<ExternalLink className="h-3.5 w-3.5" />}

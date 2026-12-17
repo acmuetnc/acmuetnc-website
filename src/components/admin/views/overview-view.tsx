@@ -31,12 +31,20 @@ export function OverviewView({
   applications,
   gamathonConfig,
   onNavigate,
+  canAccessInbox = true,
+  canAccessMembers = true,
+  canOpenCashDesk = true,
+  canManageGamathon = true,
 }: {
   registrations: AdminRegistration[];
   inquiries: AdminInquiry[];
   applications: AdminApplication[];
   gamathonConfig: GamathonConfig;
   onNavigate: (section: AdminSection, nav?: RegistrationNav) => void;
+  canAccessInbox?: boolean;
+  canAccessMembers?: boolean;
+  canOpenCashDesk?: boolean;
+  canManageGamathon?: boolean;
 }) {
   const [now] = useState(() => Date.now());
   const all = useMemo(() => tally(registrations), [registrations]);
@@ -75,39 +83,98 @@ export function OverviewView({
     month: "long",
   });
 
+  const actionTiles = [
+    {
+      key: "pending",
+      label: "To review",
+      value: all.pending,
+      hot: all.pending > 0,
+      compact: false,
+      onClick: () =>
+        onNavigate("registrations", {
+          status: "PROOF_SUBMITTED_PENDING_VERIFY",
+          program: "ALL",
+        }),
+    },
+    ...(canAccessInbox
+      ? [
+          {
+            key: "inbox",
+            label: "New messages",
+            value: openInquiries.length,
+            hot: openInquiries.length > 0,
+            compact: false,
+            onClick: () => onNavigate("inbox"),
+          },
+        ]
+      : []),
+    ...(canAccessMembers
+      ? [
+          {
+            key: "members",
+            label: "New applicants",
+            value: newApplications,
+            hot: newApplications > 0,
+            compact: false,
+            onClick: () => onNavigate("members"),
+          },
+        ]
+      : []),
+    {
+      key: "verified",
+      label: "Verified fees",
+      value: formatPkr(all.revenuePkr),
+      hot: false,
+      compact: true,
+      onClick: () =>
+        onNavigate("registrations", {
+          status: "PAYMENT_VERIFIED",
+          program: "ALL",
+        }),
+    },
+  ];
+
   return (
     <div className="pb-28">
       <PageHeader
         title="Overview"
         meta={today}
         actions={
-          <Btn
-            size="sm"
-            tone="primary"
-            icon={<Banknote className="h-3.5 w-3.5" />}
-            onClick={() => onNavigate("cash-desk")}
-          >
-            Cash desk
-          </Btn>
+          canOpenCashDesk ? (
+            <Btn
+              size="sm"
+              tone="primary"
+              icon={<Banknote className="h-3.5 w-3.5" />}
+              onClick={() => onNavigate("cash-desk")}
+            >
+              Cash desk
+            </Btn>
+          ) : undefined
         }
       />
 
       {/* Action tiles */}
-      <section aria-label="Needs attention" className="grid grid-cols-2 gap-px overflow-hidden rounded-[20px] border border-white/15 bg-white/15 lg:grid-cols-4">
-        <Tile
-          label="To review"
-          value={all.pending}
-          hot={all.pending > 0}
-          onClick={() => onNavigate("registrations", { status: "PROOF_SUBMITTED_PENDING_VERIFY", program: "ALL" })}
-        />
-        <Tile label="New messages" value={openInquiries.length} hot={openInquiries.length > 0} onClick={() => onNavigate("inbox")} />
-        <Tile label="New applicants" value={newApplications} hot={newApplications > 0} onClick={() => onNavigate("members")} />
-        <Tile
-          label="Verified fees"
-          value={formatPkr(all.revenuePkr)}
-          compact
-          onClick={() => onNavigate("registrations", { status: "PAYMENT_VERIFIED", program: "ALL" })}
-        />
+      <section
+        aria-label="Needs attention"
+        className={cx(
+          "grid grid-cols-2 gap-px overflow-hidden rounded-[20px] border border-white/15 bg-white/15",
+          actionTiles.length === 2
+            ? "lg:grid-cols-2"
+            : actionTiles.length === 3
+              ? "lg:grid-cols-3"
+              : "lg:grid-cols-4"
+        )}
+      >
+        {actionTiles.map((tile) => (
+          <Tile
+            key={tile.key}
+            label={tile.label}
+            value={tile.value}
+            hot={tile.hot}
+            compact={tile.compact}
+            onClick={tile.onClick}
+          />
+        ))}
       </section>
 
       {/* Gamathon */}
@@ -127,9 +194,11 @@ export function OverviewView({
             <Mini label="Revenue" value={formatPkr(gTally.revenuePkr).replace("PKR ", "₨")} small />
           </dl>
           <div className="flex flex-wrap gap-2">
-            <Btn tone="light" size="sm" icon={<Settings2 className="h-3.5 w-3.5" />} onClick={() => onNavigate("gamathon")}>
-              Settings
-            </Btn>
+            {canManageGamathon && (
+              <Btn tone="light" size="sm" icon={<Settings2 className="h-3.5 w-3.5" />} onClick={() => onNavigate("gamathon")}>
+                Settings
+              </Btn>
+            )}
             <LinkBtn href="/gamathon" size="sm" icon={<ExternalLink className="h-3.5 w-3.5" />} className="border-white/30 text-white">
               Live page
             </LinkBtn>
@@ -172,7 +241,7 @@ export function OverviewView({
       </section>
 
       {/* Recent */}
-      <section className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className={cx("mt-6 grid grid-cols-1 gap-6", canAccessInbox && "lg:grid-cols-2")}>
         <Panel title="Latest sign-ups" onMore={() => onNavigate("registrations", { status: "ALL", program: "ALL" })}>
           {recent.length === 0 ? (
             <p className="px-4 py-8 text-sm text-[#5f5f5f]">Nothing yet.</p>
@@ -193,28 +262,30 @@ export function OverviewView({
           )}
         </Panel>
 
-        <Panel title="New messages" onMore={() => onNavigate("inbox")}>
-          {openInquiries.length === 0 ? (
-            <p className="px-4 py-8 text-sm text-[#5f5f5f]">Inbox zero.</p>
-          ) : (
-            openInquiries.slice(0, 5).map((i) => (
-              <button
-                key={i.id}
-                type="button"
-                onClick={() => onNavigate("inbox")}
-                className="block w-full cursor-pointer border-b border-white/[0.07] px-4 py-3 text-left last:border-0 hover:bg-white/[0.03]"
-              >
-                <span className="flex items-center justify-between gap-3">
-                  <span className="truncate text-sm text-[#F1F1F1]">{i.fullName}</span>
-                  <span className="font-mono text-[11px] text-[#5f5f5f]">{timeAgo(i.submittedAt)}</span>
-                </span>
-                <span className="mt-0.5 block truncate text-xs text-[#787878]">
-                  {i.topic} — {i.message}
-                </span>
-              </button>
-            ))
-          )}
-        </Panel>
+        {canAccessInbox && (
+          <Panel title="New messages" onMore={() => onNavigate("inbox")}>
+            {openInquiries.length === 0 ? (
+              <p className="px-4 py-8 text-sm text-[#5f5f5f]">Inbox zero.</p>
+            ) : (
+              openInquiries.slice(0, 5).map((i) => (
+                <button
+                  key={i.id}
+                  type="button"
+                  onClick={() => onNavigate("inbox")}
+                  className="block w-full cursor-pointer border-b border-white/[0.07] px-4 py-3 text-left last:border-0 hover:bg-white/[0.03]"
+                >
+                  <span className="flex items-center justify-between gap-3">
+                    <span className="truncate text-sm text-[#F1F1F1]">{i.fullName}</span>
+                    <span className="font-mono text-[11px] text-[#5f5f5f]">{timeAgo(i.submittedAt)}</span>
+                  </span>
+                  <span className="mt-0.5 block truncate text-xs text-[#787878]">
+                    {i.topic} — {i.message}
+                  </span>
+                </button>
+              ))
+            )}
+          </Panel>
+        )}
       </section>
     </div>
   );

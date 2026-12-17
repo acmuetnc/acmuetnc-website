@@ -1,6 +1,9 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
-import { verifyAdminRequest } from "@/lib/admin-auth";
+import {
+  resolveSponsoredEventIds,
+  verifyAdminRequest,
+} from "@/lib/admin-auth";
 import {
   GAMATHON_CONFIG_TAG,
   getGamathonConfigUncached,
@@ -8,7 +11,9 @@ import {
 } from "@/lib/gamathon-config";
 
 export async function GET(request: Request) {
-  const auth = await verifyAdminRequest(request);
+  const auth = await verifyAdminRequest(request, {
+    permission: "gamathon:read",
+  });
   if (!auth.ok) {
     return NextResponse.json(
       { error: auth.error },
@@ -17,7 +22,30 @@ export async function GET(request: Request) {
   }
 
   try {
-    const { config, storageBackend } = await getGamathonConfigUncached();
+    const { config: rawConfig, storageBackend } =
+      await getGamathonConfigUncached();
+
+    let config = rawConfig;
+    if (auth.user.role === "sponsor_viewer") {
+      const allowedEventIds = resolveSponsoredEventIds(
+        rawConfig.tournaments,
+        auth.user.sponsoredGameIds
+      );
+      config = {
+        ...rawConfig,
+        tournaments: rawConfig.tournaments.filter((t) =>
+          allowedEventIds.has(t.id)
+        ),
+        coupons: [],
+        payment: {
+          qrImagePath: "",
+          providerName: "",
+          accountTitle: "",
+          accountNumber: "",
+        },
+      };
+    }
+
     return NextResponse.json(
       {
         ok: true,
@@ -36,7 +64,9 @@ export async function GET(request: Request) {
 }
 
 export async function PUT(request: Request) {
-  const auth = await verifyAdminRequest(request);
+  const auth = await verifyAdminRequest(request, {
+    permission: "gamathon:write",
+  });
   if (!auth.ok) {
     return NextResponse.json(
       { error: auth.error },

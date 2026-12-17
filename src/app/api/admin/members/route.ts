@@ -8,7 +8,9 @@ const STATUSES: MembershipStatus[] = ["PENDING", "SHORTLISTED", "ACCEPTED", "REJ
 
 /** Join-society applications for the admin Members page. */
 export async function GET(request: Request) {
-  const auth = await verifyAdminRequest(request);
+  const auth = await verifyAdminRequest(request, {
+    permission: "members:manage",
+  });
   if (!auth.ok) {
     return NextResponse.json({ error: auth.error }, { status: auth.status, headers: NO_STORE });
   }
@@ -50,7 +52,9 @@ export async function GET(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const auth = await verifyAdminRequest(request);
+  const auth = await verifyAdminRequest(request, {
+    permission: "members:manage",
+  });
   if (!auth.ok) {
     return NextResponse.json({ error: auth.error }, { status: auth.status, headers: NO_STORE });
   }

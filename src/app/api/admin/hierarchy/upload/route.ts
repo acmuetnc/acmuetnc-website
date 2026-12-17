@@ -19,7 +19,9 @@ const ALLOWED_IMAGE_TYPES = new Set([
 ]);
 
 export async function POST(request: Request) {
-  const auth = await verifyAdminRequest(request);
+  const auth = await verifyAdminRequest(request, {
+    permission: "members:manage",
+  });
   if (!auth.ok) {
     return NextResponse.json(
       { error: auth.error },

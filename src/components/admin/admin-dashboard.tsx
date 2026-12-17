@@ -23,6 +23,8 @@ import {
   Loader2,
   LogOut,
   RefreshCw,
+  ShieldAlert,
+  ShieldCheck,
   Tag,
   Ticket,
   Users,
@@ -30,6 +32,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { AcmLogo } from "@/components/acm-logo";
+import { ROLE_META, hasAnyPermission, hasPermission } from "@/lib/admin-roles";
 import {
   getDefaultGamathonConfig,
   type GamathonConfig,
@@ -43,19 +46,23 @@ import { GamathonManager } from "./gamathon-manager";
 import { type BracketMeta } from "./event-programs";
 import {
   ADMIN_SECTIONS,
+  type AdminAccessEntry,
   type AdminApplication,
   type AdminInquiry,
+  type AdminProfile,
   type AdminRegistration,
   type AdminSection,
   type RegistrationNav,
+  type UnassignedAuthUser,
 } from "./admin-types";
-import { CountPill, Kbd, cx, isTypingTarget } from "./admin-ui";
+import { Badge, CountPill, Kbd, cx, isTypingTarget } from "./admin-ui";
 import { OverviewView } from "./views/overview-view";
 import { RegistrationsView } from "./views/registrations-view";
 import { CashDeskView } from "./views/cash-desk-view";
 import { CouponsView } from "./views/coupons-view";
 import { InboxView } from "./views/inbox-view";
 import { MembersView } from "./views/members-view";
+import { AccessView } from "./views/access-view";
 
 const NAV: { id: AdminSection; label: string; short: string; icon: LucideIcon }[] = [
   { id: "overview", label: "Overview", short: "Home", icon: LayoutGrid },
@@ -65,6 +72,7 @@ const NAV: { id: AdminSection; label: string; short: string; icon: LucideIcon }[
   { id: "gamathon", label: "Gamathon", short: "Games", icon: Gamepad2 },
   { id: "inbox", label: "Inbox", short: "Inbox", icon: Inbox },
   { id: "members", label: "Members", short: "Team", icon: Users },
+  { id: "access", label: "Access", short: "Access", icon: ShieldCheck },
 ];
 
 type Toast = { tone: "ok" | "error"; text: string } | null;
@@ -97,6 +105,10 @@ export function AdminDashboard() {
   const section: AdminSection = routeSection ?? fallbackSection;
   const [regNav, setRegNav] = useState<{ key: number; nav: RegistrationNav }>({ key: 0, nav: {} });
 
+  const [profile, setProfile] = useState<AdminProfile | null>(null);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [accessDeniedMsg, setAccessDeniedMsg] = useState<string | null>(null);
+
   const [registrations, setRegistrations] = useState<AdminRegistration[]>([]);
   const [regLoading, setRegLoading] = useState(false);
   const [regError, setRegError] = useState<string | null>(null);
@@ -112,11 +124,17 @@ export function AdminDashboard() {
   const [hierarchyLoading, setHierarchyLoading] = useState(false);
   const [hierarchyError, setHierarchyError] = useState<string | null>(null);
 
+  const [accessEntries, setAccessEntries] = useState<AdminAccessEntry[]>([]);
+  const [unassignedAuthUsers, setUnassignedAuthUsers] = useState<UnassignedAuthUser[]>([]);
+  const [accessLoading, setAccessLoading] = useState(false);
+  const [accessError, setAccessError] = useState<string | null>(null);
+
   const [inquiries, setInquiries] = useState<AdminInquiry[]>([]);
   const [inboxError, setInboxError] = useState<string | null>(null);
+  const [inboxLoading, setInboxLoading] = useState(false);
   const [applications, setApplications] = useState<AdminApplication[]>([]);
   const [membersError, setMembersError] = useState<string | null>(null);
-  const [sideLoading, setSideLoading] = useState(false);
+  const [membersLoading, setMembersLoading] = useState(false);
 
   const [busyPassCode, setBusyPassCode] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -164,6 +182,9 @@ export function AdminDashboard() {
 
   const go = useCallback(
     (next: AdminSection, nav?: RegistrationNav) => {
+      if (profile && !profile.sections.includes(next)) {
+        return;
+      }
       if (nav) {
         setRegNav((p) => ({ key: p.key + 1, nav }));
       } else if (next === "registrations" && section !== "registrations") {
@@ -180,7 +201,7 @@ export function AdminDashboard() {
       }
       window.scrollTo({ top: 0 });
     },
-    [isAdminRoute, pathname, router, section]
+    [isAdminRoute, pathname, profile, router, section]
   );
 
   const handleNavClick = useCallback(
@@ -265,41 +286,133 @@ export function AdminDashboard() {
     }
   }, [authed]);
 
-  const fetchSide = useCallback(async () => {
-    setSideLoading(true);
+  const fetchInbox = useCallback(async () => {
+    setInboxLoading(true);
     try {
-      const [inbox, members] = await Promise.all([
-        authed("/api/admin/inbox"),
-        authed("/api/admin/members"),
-      ]);
-      if (inbox.res.ok) {
-        setInquiries(inbox.data.inquiries ?? []);
+      const { res, data } = await authed("/api/admin/inbox");
+      if (res.ok) {
+        setInquiries(data.inquiries ?? []);
         setInboxError(null);
-      } else setInboxError(inbox.data.error || "Could not load inbox.");
-      if (members.res.ok) {
-        setApplications(members.data.applications ?? []);
-        setMembersError(null);
-      } else setMembersError(members.data.error || "Could not load applications.");
+      } else {
+        setInboxError(data.error || "Could not load inbox.");
+      }
     } catch {
       setInboxError("Network error.");
+    } finally {
+      setInboxLoading(false);
+    }
+  }, [authed]);
+
+  const fetchMembers = useCallback(async () => {
+    setMembersLoading(true);
+    try {
+      const { res, data } = await authed("/api/admin/members");
+      if (res.ok) {
+        setApplications(data.applications ?? []);
+        setMembersError(null);
+      } else {
+        setMembersError(data.error || "Could not load applications.");
+      }
+    } catch {
       setMembersError("Network error.");
     } finally {
-      setSideLoading(false);
+      setMembersLoading(false);
+    }
+  }, [authed]);
+
+  const fetchAccess = useCallback(async () => {
+    setAccessLoading(true);
+    try {
+      const { res, data } = await authed("/api/admin/access");
+      if (res.ok) {
+        setAccessEntries(data.entries ?? []);
+        setUnassignedAuthUsers(data.unassignedAuthUsers ?? []);
+        setAccessError(null);
+      } else {
+        setAccessError(data.error || "Could not load access directory.");
+      }
+    } catch {
+      setAccessError("Network error while loading access directory.");
+    } finally {
+      setAccessLoading(false);
     }
   }, [authed]);
 
   const refreshAll = useCallback(
-    (includeConfig: boolean) => {
+    async (includeConfig: boolean) => {
       lastFetch.current = Date.now();
-      void fetchRegistrations();
-      void fetchSide();
-      if (includeConfig) {
-        void fetchConfig();
-        void fetchHierarchy();
+      setProfileLoading(true);
+      try {
+        const { res, data } = await authed("/api/admin/me");
+        if (!res.ok || !data.user) {
+          if (res.status !== 401) {
+            setAccessDeniedMsg(
+              data.error || "This account is not authorized to access the admin console."
+            );
+            setProfile(null);
+          }
+          return;
+        }
+
+        const nextProfile = data.user as AdminProfile;
+        setProfile(nextProfile);
+        setAccessDeniedMsg(null);
+
+        if (isAdminRoute && !nextProfile.sections.includes(section)) {
+          router.replace(`/admin/${nextProfile.defaultSection}`);
+        } else if (!isAdminRoute && !nextProfile.sections.includes(fallbackSection)) {
+          setFallbackSection(nextProfile.defaultSection);
+        }
+
+        if (
+          hasAnyPermission(nextProfile.role, [
+            "registrations:read",
+            "registrations:read_sponsored",
+          ])
+        ) {
+          void fetchRegistrations();
+        }
+        if (includeConfig && hasPermission(nextProfile.role, "gamathon:read")) {
+          void fetchConfig();
+        }
+        if (hasPermission(nextProfile.role, "inbox:manage")) {
+          void fetchInbox();
+        }
+        if (hasPermission(nextProfile.role, "members:manage")) {
+          void fetchMembers();
+          if (includeConfig) void fetchHierarchy();
+        }
+        if (hasPermission(nextProfile.role, "access:manage")) {
+          void fetchAccess();
+        }
+      } catch {
+        setAccessDeniedMsg("Could not verify admin role. Try syncing again.");
+      } finally {
+        setProfileLoading(false);
       }
     },
-    [fetchRegistrations, fetchSide, fetchConfig, fetchHierarchy]
+    [
+      authed,
+      fallbackSection,
+      fetchAccess,
+      fetchConfig,
+      fetchHierarchy,
+      fetchInbox,
+      fetchMembers,
+      fetchRegistrations,
+      isAdminRoute,
+      router,
+      section,
+    ]
   );
+
+  // Redirect whenever the active URL section is outside the signed-in role's allowed sections.
+  useEffect(() => {
+    if (!isAdminRoute || !profile) return;
+    if (!profile.sections.includes(section)) {
+      router.replace(`/admin/${profile.defaultSection}`);
+    }
+  }, [isAdminRoute, profile, router, section]);
 
   // Load everything once per sign-in (silent token refreshes shouldn't refetch).
   const refreshRef = useRef(refreshAll);
@@ -318,7 +431,7 @@ export function AdminDashboard() {
     if (!token) return;
     const onFocus = () => {
       if (document.visibilityState === "visible" && Date.now() - lastFetch.current > 30_000) {
-        refreshAll(false);
+        void refreshAll(false);
       }
     };
     window.addEventListener("focus", onFocus);
@@ -336,16 +449,21 @@ export function AdminDashboard() {
     return () => clearTimeout(id);
   }, [toast]);
 
-  // 1–5 jump between sections.
+  const visibleNav = useMemo(
+    () => (profile ? NAV.filter((item) => profile.sections.includes(item.id)) : []),
+    [profile]
+  );
+
+  // 1–N jump between permitted sections.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isTypingTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
       const n = Number(e.key);
-      if (n >= 1 && n <= NAV.length) go(NAV[n - 1].id);
+      if (n >= 1 && n <= visibleNav.length) go(visibleNav[n - 1].id);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go]);
+  }, [go, visibleNav]);
 
   /* -------------------------------- Actions -------------------------------- */
   const signIn = async (email: string, password: string): Promise<string | null> => {
@@ -361,9 +479,14 @@ export function AdminDashboard() {
   const signOut = async () => {
     if (!supabase) return;
     await supabase.auth.signOut();
+    setProfile(null);
+    setAccessDeniedMsg(null);
     setRegistrations([]);
     setInquiries([]);
     setApplications([]);
+    setAccessEntries([]);
+    setUnassignedAuthUsers([]);
+    setAccessError(null);
     setToast(null);
   };
 
@@ -462,14 +585,25 @@ export function AdminDashboard() {
 
   const badges: Record<AdminSection, number> = {
     overview: 0,
-    registrations: registrations.filter((r) => r.paymentStatus === "PROOF_SUBMITTED_PENDING_VERIFY").length,
+    registrations:
+      profile && !hasPermission(profile.role, "registrations:review")
+        ? 0
+        : registrations.filter((r) => r.paymentStatus === "PROOF_SUBMITTED_PENDING_VERIFY").length,
     "cash-desk": 0,
     coupons: 0,
     gamathon: 0,
     inbox: inquiries.filter((i) => i.status === "OPEN").length,
     members: applications.filter((a) => a.status === "PENDING").length,
+    access: unassignedAuthUsers.length,
   };
-  const syncing = regLoading || configLoading || sideLoading || hierarchyLoading;
+  const syncing =
+    profileLoading ||
+    regLoading ||
+    configLoading ||
+    inboxLoading ||
+    membersLoading ||
+    hierarchyLoading ||
+    accessLoading;
 
   /* ------------------------------ Early views ------------------------------ */
   if (isAuthStandalone) {
@@ -483,6 +617,63 @@ export function AdminDashboard() {
     );
   }
   if (!session) return <AdminLogin configured={Boolean(supabase)} onSignIn={signIn} />;
+
+  if (!profile && (profileLoading || !accessDeniedMsg)) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#111111]">
+        <Loader2 className="h-5 w-5 animate-spin text-[#FF6B1A]" aria-label="Loading admin profile" />
+      </div>
+    );
+  }
+
+  if (accessDeniedMsg || !profile) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#111111] px-6 text-center text-[#F1F1F1]">
+        <div className="w-full max-w-md rounded-[20px] border border-white/15 bg-[#161616] p-8">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[#ef4444]/40 bg-[#ef4444]/10 text-[#fca5a5]">
+            <ShieldAlert className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <h1 className="mt-4 font-founders text-[38px] font-semibold uppercase leading-[0.9]">
+            Access not granted
+          </h1>
+          <p className="mt-2 font-mono text-xs text-[#A3A3A3]">
+            Signed in as <span className="text-[#F1F1F1]">{session.user.email}</span>
+          </p>
+          <p className="mt-4 text-sm leading-relaxed text-[#A3A3A3]">
+            {accessDeniedMsg || "This account does not have an active admin role."}
+          </p>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => void refreshAll(true)}
+              className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-white/25 px-4 font-neue text-xs font-medium uppercase tracking-wider text-[#F1F1F1] transition-colors hover:bg-white hover:text-[#111111]"
+            >
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              Retry
+            </button>
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-[#FF6B1A] bg-[#FF6B1A] px-5 font-neue text-xs font-medium uppercase tracking-wider text-[#111111] transition-colors hover:border-[#F1F1F1] hover:bg-[#F1F1F1]"
+            >
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              Sign out
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const roleMeta = ROLE_META[profile.role];
+  const sectionAllowed = profile.sections.includes(section);
+  const canOpenCashDesk = hasPermission(profile.role, "registrations:create_manual");
+  const canManageGamathon = hasPermission(profile.role, "gamathon:write");
+  const canAccessInbox = hasPermission(profile.role, "inbox:manage");
+  const canAccessMembers = hasPermission(profile.role, "members:manage");
+  const canReviewPayments = hasPermission(profile.role, "registrations:review");
+  const canViewProofs = hasPermission(profile.role, "registrations:proof");
+  const sponsoredOnly = !hasPermission(profile.role, "registrations:read");
 
   /* --------------------------------- Shell --------------------------------- */
   return (
@@ -498,7 +689,7 @@ export function AdminDashboard() {
         </div>
 
         <nav aria-label="Admin" className="flex-1 space-y-1 px-3 pt-4">
-          {NAV.map((item, i) => {
+          {visibleNav.map((item, i) => {
             const active = section === item.id;
             const Icon = item.icon;
             return (
@@ -527,13 +718,16 @@ export function AdminDashboard() {
         </nav>
 
         <div className="m-3 rounded-[16px] bg-logo-ground p-4">
-          <p className="truncate font-mono text-[11px] text-white/60" title={session.user.email}>
-            {session.user.email}
+          <div className="flex items-center justify-between gap-2">
+            <Badge color={roleMeta.color}>{roleMeta.shortLabel}</Badge>
+          </div>
+          <p className="mt-2 truncate font-mono text-[11px] text-white/70" title={profile.email}>
+            {profile.displayName || profile.email}
           </p>
           <div className="mt-3 flex gap-2">
             <button
               type="button"
-              onClick={() => refreshAll(true)}
+              onClick={() => void refreshAll(true)}
               disabled={syncing}
               className="inline-flex h-8 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-white/25 font-neue text-[11px] font-medium uppercase tracking-wider text-white transition-colors hover:bg-white hover:text-[#111111] disabled:opacity-60"
             >
@@ -555,13 +749,16 @@ export function AdminDashboard() {
 
       {/* Mobile top bar */}
       <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-white/10 bg-[#111111]/85 px-5 pt-[3px] backdrop-blur-[7px] lg:hidden">
-        <Link href="/" aria-label="ACM UET NC home">
-          <AcmLogo variant="mono-white" className="h-8 w-auto" />
-        </Link>
+        <div className="flex items-center gap-2.5">
+          <Link href="/" aria-label="ACM UET NC home">
+            <AcmLogo variant="mono-white" className="h-8 w-auto" />
+          </Link>
+          <Badge color={roleMeta.color}>{roleMeta.shortLabel}</Badge>
+        </div>
         <div className="flex gap-2">
           <button
             type="button"
-            onClick={() => refreshAll(true)}
+            onClick={() => void refreshAll(true)}
             aria-label="Sync"
             className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/20 text-white"
           >
@@ -581,155 +778,205 @@ export function AdminDashboard() {
       {/* Content */}
       <main className="px-5 md:px-8 lg:ml-[248px] lg:px-10 lg:pt-[3px]">
         <div className="mx-auto max-w-[1480px]">
-          {section === "overview" && (
-            <OverviewView
-              registrations={registrations}
-              inquiries={inquiries}
-              applications={applications}
-              gamathonConfig={gamathonConfig}
-              onNavigate={go}
-            />
-          )}
-          {section === "registrations" && (
-            <RegistrationsView
-              key={regNav.key}
-              registrations={registrations}
-              loading={regLoading}
-              error={regError}
-              catalogBrackets={liveBrackets}
-              catalogEvents={liveCatalogEvents}
-              initial={regNav.nav}
-              accessToken={session.access_token}
-              busyPassCode={busyPassCode}
-              onReview={review}
-              onOpenCashDesk={() => go("cash-desk")}
-            />
-          )}
-          {section === "cash-desk" && (
-            <CashDeskView
-              config={gamathonConfig}
-              registrations={registrations}
-              accessToken={session.access_token}
-              adminEmail={session.user.email ?? "core-team"}
-              onCreated={(created) =>
-                setRegistrations((prev) => [
-                  created,
-                  ...prev.filter((r) => r.passCode !== created.passCode),
-                ])
-              }
-              onNotify={notify}
-              onOpenRegistrations={(gameId) =>
-                go("registrations", {
-                  program: "gamathon",
-                  bracket: gameId,
-                  status: "PAYMENT_VERIFIED",
-                })
-              }
-              onOpenCoupons={() => go("coupons")}
-            />
-          )}
-          {section === "coupons" && (
-            <CouponsView
-              config={gamathonConfig}
-              registrations={registrations}
-              accessToken={session.access_token}
-              onConfigSaved={(next, backend) => {
-                setGamathonConfig(next);
-                setGamathonConfigVersion((v) => v + 1);
-                setGamathonBackend(backend);
-              }}
-              onNotify={notify}
-              onOpenCashDesk={() => go("cash-desk")}
-            />
-          )}
-          {section === "gamathon" && (
-            <GamathonManager
-              key={gamathonConfigVersion}
-              config={gamathonConfig}
-              storageBackend={gamathonBackend}
-              accessToken={session.access_token}
-              registrations={registrations}
-              onConfigSaved={(next, backend) => {
-                setGamathonConfig(next);
-                setGamathonBackend(backend);
-              }}
-              onNotify={notify}
-              onOpenRegistrations={(gameId) =>
-                go("registrations", { program: "gamathon", bracket: gameId, status: "ALL" })
-              }
-              onOpenCashDesk={() => go("cash-desk")}
-            />
-          )}
-          {section === "inbox" && (
-            <InboxView
-              inquiries={inquiries}
-              loading={sideLoading}
-              error={inboxError}
-              busyId={busyId}
-              onStatus={(item, status: InquiryStatus) =>
-                patchStatus("/api/admin/inbox", item, status, setInquiries)
-              }
-            />
-          )}
-          {section === "members" && (
-            <MembersView
-              applications={applications}
-              loading={sideLoading}
-              error={membersError}
-              busyId={busyId}
-              onStatus={(item, status: MembershipStatus) =>
-                patchStatus("/api/admin/members", item, status, setApplications)
-              }
-              hierarchyData={hierarchyData}
-              hierarchyVersion={hierarchyVersion}
-              hierarchyBackend={hierarchyBackend}
-              hierarchyLoading={hierarchyLoading}
-              hierarchyError={hierarchyError}
-              accessToken={session.access_token}
-              onHierarchySaved={(next, backend) => {
-                setHierarchyData(next);
-                setHierarchyVersion((v) => v + 1);
-                setHierarchyBackend(backend);
-              }}
-              onNotify={notify}
-            />
+          {!sectionAllowed ? (
+            <div className="flex min-h-[50vh] items-center justify-center">
+              <Loader2 className="h-5 w-5 animate-spin text-[#FF6B1A]" aria-label="Redirecting" />
+            </div>
+          ) : (
+            <>
+              {section === "overview" && (
+                <OverviewView
+                  registrations={registrations}
+                  inquiries={inquiries}
+                  applications={applications}
+                  gamathonConfig={gamathonConfig}
+                  onNavigate={go}
+                  canAccessInbox={canAccessInbox}
+                  canAccessMembers={canAccessMembers}
+                  canOpenCashDesk={canOpenCashDesk}
+                  canManageGamathon={canManageGamathon}
+                />
+              )}
+              {section === "registrations" && (
+                <RegistrationsView
+                  key={regNav.key}
+                  registrations={registrations}
+                  loading={regLoading}
+                  error={regError}
+                  catalogBrackets={liveBrackets}
+                  catalogEvents={liveCatalogEvents}
+                  initial={regNav.nav}
+                  accessToken={session.access_token}
+                  busyPassCode={busyPassCode}
+                  onReview={review}
+                  onOpenCashDesk={canOpenCashDesk ? () => go("cash-desk") : undefined}
+                  canReviewPayments={canReviewPayments}
+                  canViewProofs={canViewProofs}
+                  sponsoredOnly={sponsoredOnly}
+                />
+              )}
+              {section === "cash-desk" && (
+                <CashDeskView
+                  config={gamathonConfig}
+                  registrations={registrations}
+                  accessToken={session.access_token}
+                  adminEmail={profile.email}
+                  onCreated={(created) =>
+                    setRegistrations((prev) => [
+                      created,
+                      ...prev.filter((r) => r.passCode !== created.passCode),
+                    ])
+                  }
+                  onNotify={notify}
+                  onOpenRegistrations={(gameId) =>
+                    go("registrations", {
+                      program: "gamathon",
+                      bracket: gameId,
+                      status: "PAYMENT_VERIFIED",
+                    })
+                  }
+                  onOpenCoupons={
+                    profile.sections.includes("coupons")
+                      ? () => go("coupons")
+                      : undefined
+                  }
+                />
+              )}
+              {section === "coupons" && (
+                <CouponsView
+                  config={gamathonConfig}
+                  registrations={registrations}
+                  accessToken={session.access_token}
+                  onConfigSaved={(next, backend) => {
+                    setGamathonConfig(next);
+                    setGamathonConfigVersion((v) => v + 1);
+                    setGamathonBackend(backend);
+                  }}
+                  onNotify={notify}
+                  onOpenCashDesk={() => go("cash-desk")}
+                />
+              )}
+              {section === "gamathon" && (
+                <GamathonManager
+                  key={gamathonConfigVersion}
+                  config={gamathonConfig}
+                  storageBackend={gamathonBackend}
+                  accessToken={session.access_token}
+                  registrations={registrations}
+                  onConfigSaved={(next, backend) => {
+                    setGamathonConfig(next);
+                    setGamathonBackend(backend);
+                  }}
+                  onNotify={notify}
+                  onOpenRegistrations={(gameId) =>
+                    go("registrations", { program: "gamathon", bracket: gameId, status: "ALL" })
+                  }
+                  onOpenCashDesk={() => go("cash-desk")}
+                />
+              )}
+              {section === "inbox" && (
+                <InboxView
+                  inquiries={inquiries}
+                  loading={inboxLoading}
+                  error={inboxError}
+                  busyId={busyId}
+                  onStatus={(item, status: InquiryStatus) =>
+                    patchStatus("/api/admin/inbox", item, status, setInquiries)
+                  }
+                />
+              )}
+              {section === "members" && (
+                <MembersView
+                  applications={applications}
+                  loading={membersLoading}
+                  error={membersError}
+                  busyId={busyId}
+                  onStatus={(item, status: MembershipStatus) =>
+                    patchStatus("/api/admin/members", item, status, setApplications)
+                  }
+                  hierarchyData={hierarchyData}
+                  hierarchyVersion={hierarchyVersion}
+                  hierarchyBackend={hierarchyBackend}
+                  hierarchyLoading={hierarchyLoading}
+                  hierarchyError={hierarchyError}
+                  accessToken={session.access_token}
+                  onHierarchySaved={(next, backend) => {
+                    setHierarchyData(next);
+                    setHierarchyVersion((v) => v + 1);
+                    setHierarchyBackend(backend);
+                  }}
+                  onNotify={notify}
+                />
+              )}
+              {section === "access" && (
+                <AccessView
+                  entries={accessEntries}
+                  unassignedAuthUsers={unassignedAuthUsers}
+                  currentEmail={profile.email}
+                  gamathonConfig={gamathonConfig}
+                  loading={accessLoading}
+                  error={accessError}
+                  accessToken={session.access_token}
+                  onDirectoryChanged={(entries, unassigned) => {
+                    setAccessEntries(entries);
+                    setUnassignedAuthUsers(unassigned);
+                  }}
+                  onNotify={notify}
+                  onOpenGamathon={() => go("gamathon")}
+                />
+              )}
+            </>
           )}
         </div>
       </main>
 
       {/* Mobile tab bar */}
-      <nav
-        aria-label="Admin"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-7 border-t border-white/10 bg-[#111111]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-[7px] lg:hidden"
-      >
-        {NAV.map((item) => {
-          const active = section === item.id;
-          const Icon = item.icon;
-          return (
-            <Link
-              key={item.id}
-              href={`/admin/${item.id}`}
-              onClick={(e) => handleNavClick(e, item.id)}
-              aria-current={active ? "page" : undefined}
-              className={cx(
-                "relative flex h-16 min-w-0 cursor-pointer flex-col items-center justify-center gap-1 px-1 font-neue text-[10px] leading-none transition-colors",
-                active ? "text-[#F1F1F1]" : "text-[#787878]"
-              )}
-            >
-              {active && <span className="absolute inset-x-3 top-0 h-[2px] rounded-full bg-[#FF6B1A]" aria-hidden="true" />}
-              <span className="relative">
-                <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
-                {badges[item.id] > 0 && (
-                  <span className="absolute -right-2.5 -top-1.5">
-                    <CountPill value={badges[item.id]} />
-                  </span>
+      {visibleNav.length > 1 && (
+        <nav
+          aria-label="Admin"
+          data-lenis-prevent
+          style={
+            visibleNav.length <= 5
+              ? { gridTemplateColumns: `repeat(${visibleNav.length}, minmax(0, 1fr))` }
+              : undefined
+          }
+          className={cx(
+            "fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#111111]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-[7px] lg:hidden",
+            visibleNav.length <= 5
+              ? "grid"
+              : "flex overflow-x-auto [scrollbar-width:none]"
+          )}
+        >
+          {visibleNav.map((item) => {
+            const active = section === item.id;
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.id}
+                href={`/admin/${item.id}`}
+                onClick={(e) => handleNavClick(e, item.id)}
+                aria-current={active ? "page" : undefined}
+                className={cx(
+                  "relative flex h-16 min-w-0 cursor-pointer flex-col items-center justify-center gap-1 px-1 font-neue text-[10px] leading-none transition-colors",
+                  visibleNav.length > 5 && "min-w-[62px] flex-1 shrink-0",
+                  active ? "text-[#F1F1F1]" : "text-[#787878]"
                 )}
-              </span>
-              <span className="max-w-full truncate">{item.short}</span>
-            </Link>
-          );
-        })}
-      </nav>
+              >
+                {active && <span className="absolute inset-x-3 top-0 h-[2px] rounded-full bg-[#FF6B1A]" aria-hidden="true" />}
+                <span className="relative">
+                  <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
+                  {badges[item.id] > 0 && (
+                    <span className="absolute -right-2.5 -top-1.5">
+                      <CountPill value={badges[item.id]} />
+                    </span>
+                  )}
+                </span>
+                <span className="max-w-full truncate">{item.short}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      )}
 
       {/* Toast */}
       {toast && (

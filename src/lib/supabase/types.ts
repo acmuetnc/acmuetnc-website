@@ -1,3 +1,9 @@
+export type AdminRole =
+  | "super_admin"
+  | "treasurer"
+  | "registration_desk"
+  | "sponsor_viewer";
+
 export type PaymentStatus =
   | "FREE_CONFIRMED"
   | "PROOF_SUBMITTED_PENDING_VERIFY"
@@ -259,6 +265,43 @@ export interface Database {
         Update: {
           data?: unknown;
           updated_by?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      admin_user_roles: {
+        Row: {
+          id: string;
+          user_id: string | null;
+          email: string;
+          role: AdminRole;
+          display_name: string | null;
+          sponsored_game_ids: string[];
+          active: boolean;
+          granted_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string | null;
+          email: string;
+          role: AdminRole;
+          display_name?: string | null;
+          sponsored_game_ids?: string[];
+          active?: boolean;
+          granted_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          user_id?: string | null;
+          email?: string;
+          role?: AdminRole;
+          display_name?: string | null;
+          sponsored_game_ids?: string[];
+          active?: boolean;
+          granted_by?: string | null;
           updated_at?: string;
         };
         Relationships: [];

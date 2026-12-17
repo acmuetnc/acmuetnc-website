@@ -8,7 +8,9 @@ const STATUSES: InquiryStatus[] = ["OPEN", "IN_PROGRESS", "RESOLVED", "ARCHIVED"
 
 /** Contact-form inquiries for the admin Inbox. */
 export async function GET(request: Request) {
-  const auth = await verifyAdminRequest(request);
+  const auth = await verifyAdminRequest(request, {
+    permission: "inbox:manage",
+  });
   if (!auth.ok) {
     return NextResponse.json({ error: auth.error }, { status: auth.status, headers: NO_STORE });
   }
@@ -47,7 +49,9 @@ export async function GET(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const auth = await verifyAdminRequest(request);
+  const auth = await verifyAdminRequest(request, {
+    permission: "inbox:manage",
+  });
   if (!auth.ok) {
     return NextResponse.json({ error: auth.error }, { status: auth.status, headers: NO_STORE });
   }

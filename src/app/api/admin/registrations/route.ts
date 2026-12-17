@@ -1,9 +1,16 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { UET_NEW_CAMPUS_LABEL } from "@/data/contact";
-import { verifyAdminRequest } from "@/lib/admin-auth";
+import {
+  resolveSponsoredEventIds,
+  verifyAdminRequest,
+} from "@/lib/admin-auth";
+import { hasPermission } from "@/lib/admin-roles";
 import { logoAttachment } from "@/lib/email-logo";
-import { findRegisterableEventById } from "@/lib/gamathon-config";
+import {
+  findRegisterableEventById,
+  getGamathonConfigUncached,
+} from "@/lib/gamathon-config";
 import {
   evaluateGamathonCoupon,
   formatCouponTag,
@@ -33,7 +40,9 @@ import type {
 const NO_STORE = { "Cache-Control": "no-store" };
 
 export async function GET(request: Request) {
-  const auth = await verifyAdminRequest(request);
+  const auth = await verifyAdminRequest(request, {
+    anyPermission: ["registrations:read", "registrations:read_sponsored"],
+  });
   if (!auth.ok) {
     return NextResponse.json(
       { error: auth.error },
@@ -42,7 +51,38 @@ export async function GET(request: Request) {
   }
 
   try {
-    const { registrations, storageBackend } = await listAllRegistrations();
+    const { registrations: allRegistrations, storageBackend } =
+      await listAllRegistrations();
+
+    const sponsoredOnly = !hasPermission(
+      auth.user.role,
+      "registrations:read"
+    );
+
+    let registrations = allRegistrations;
+    if (sponsoredOnly) {
+      const { config } = await getGamathonConfigUncached();
+      const allowedEventIds = resolveSponsoredEventIds(
+        config.tournaments,
+        auth.user.sponsoredGameIds
+      );
+      registrations = allRegistrations
+        .filter((r) => allowedEventIds.has(r.eventId))
+        .map((r) => ({
+          ...r,
+          paymentTid: null,
+          paymentSender: null,
+          hasProof: false,
+          createdBy: null,
+          verifiedBy: null,
+          verifiedAt: null,
+          adminNotes: null,
+          originalFeePkr: r.feePkr,
+          discountPkr: 0,
+          discountType: "NONE",
+          couponCode: null,
+        }));
+    }
 
     const stats = {
       total: registrations.length,
@@ -70,6 +110,8 @@ export async function GET(request: Request) {
       {
         ok: true,
         adminEmail: auth.user.email,
+        role: auth.user.role,
+        sponsoredOnly,
         storageBackend,
         stats,
         registrations,
@@ -115,7 +157,9 @@ function asTrimmed(value: unknown, maxLen = 200): string {
  * issues an official GM26/ACM26 pass code, and optionally emails the verified pass.
  */
 export async function POST(request: Request) {
-  const auth = await verifyAdminRequest(request);
+  const auth = await verifyAdminRequest(request, {
+    permission: "registrations:create_manual",
+  });
   if (!auth.ok) {
     return NextResponse.json(
       { error: auth.error },

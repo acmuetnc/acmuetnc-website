@@ -10,7 +10,9 @@ import {
 const NO_STORE = { "Cache-Control": "no-store" };
 
 export async function GET(request: Request) {
-  const auth = await verifyAdminRequest(request);
+  const auth = await verifyAdminRequest(request, {
+    permission: "members:manage",
+  });
   if (!auth.ok) {
     return NextResponse.json(
       { error: auth.error },
@@ -38,7 +40,9 @@ export async function GET(request: Request) {
 }
 
 export async function PUT(request: Request) {
-  const auth = await verifyAdminRequest(request);
+  const auth = await verifyAdminRequest(request, {
+    permission: "members:manage",
+  });
   if (!auth.ok) {
     return NextResponse.json(
       { error: auth.error },

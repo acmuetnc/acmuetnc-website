@@ -17,7 +17,9 @@ export async function POST(
   request: Request,
   context: { params: Promise<{ passCode: string }> }
 ) {
-  const auth = await verifyAdminRequest(request);
+  const auth = await verifyAdminRequest(request, {
+    permission: "registrations:review",
+  });
   if (!auth.ok) {
     return NextResponse.json(
       { error: auth.error },

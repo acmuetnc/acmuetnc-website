@@ -78,6 +78,44 @@ function install() {
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
+    if (url.endsWith("/api/admin/me")) {
+      return json({
+        ok: true,
+        user: {
+          id: "u1",
+          email: "abd@acmuetnc.tech",
+          role: "super_admin",
+          displayName: "Abdul Rahman",
+          sponsoredGameIds: [],
+          sections: ["overview", "registrations", "cash-desk", "coupons", "gamathon", "inbox", "members", "access"],
+          defaultSection: "overview",
+          permissions: ["registrations:read", "registrations:read_sponsored", "registrations:review", "registrations:proof", "registrations:create_manual", "gamathon:read", "gamathon:write", "inbox:manage", "members:manage", "access:manage"],
+        },
+      });
+    }
+    if (url.includes("/api/admin/access")) {
+      return json({
+        ok: true,
+        entries: [
+          {
+            id: "r1",
+            userId: "u1",
+            email: "abd@acmuetnc.tech",
+            role: "super_admin",
+            displayName: "Abdul Rahman",
+            sponsoredGameIds: [],
+            active: true,
+            grantedBy: "preview",
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            authLinked: true,
+            lastSignInAt: new Date().toISOString(),
+            emailConfirmed: true,
+          },
+        ],
+        unassignedAuthUsers: [],
+      });
+    }
     if (url.includes("/api/admin/registrations/") && url.endsWith("/proof")) return json({ ok: true, signedUrl: "/payments/payment-qr.png" });
     if (url.includes("/api/admin/registrations/") && url.endsWith("/review")) return json({ ok: true, emailDelivery: { sent: true } });
     if (url.endsWith("/api/admin/registrations")) return json({ ok: true, registrations: regs });

@@ -1,4 +1,6 @@
+import type { AdminPermission } from "@/lib/admin-roles";
 import type {
+  AdminRole,
   DiscountType,
   InquiryStatus,
   MembershipStatus,
@@ -14,7 +16,8 @@ export type AdminSection =
   | "coupons"
   | "gamathon"
   | "inbox"
-  | "members";
+  | "members"
+  | "access";
 
 export const ADMIN_SECTIONS: AdminSection[] = [
   "overview",
@@ -24,7 +27,42 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   "gamathon",
   "inbox",
   "members",
+  "access",
 ];
+
+export interface AdminProfile {
+  id: string;
+  email: string;
+  role: AdminRole;
+  displayName: string | null;
+  sponsoredGameIds: string[];
+  sections: AdminSection[];
+  defaultSection: AdminSection;
+  permissions: AdminPermission[];
+}
+
+export interface AdminAccessEntry {
+  id: string;
+  userId: string | null;
+  email: string;
+  role: AdminRole;
+  displayName: string | null;
+  sponsoredGameIds: string[];
+  active: boolean;
+  grantedBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+  authLinked: boolean;
+  lastSignInAt: string | null;
+  emailConfirmed: boolean;
+}
+
+export interface UnassignedAuthUser {
+  id: string;
+  email: string;
+  lastSignInAt: string | null;
+  createdAt: string;
+}
 
 export interface AdminInquiry {
   id: string;
