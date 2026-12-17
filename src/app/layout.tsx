@@ -4,6 +4,7 @@ import { JetBrains_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { OchiPageTransition } from "@/components/ochi/page-transition";
 import { SmoothScroll } from "@/components/ochi/smooth-scroll";
+import { SupabaseRecoveryRedirect } from "@/components/supabase-recovery-redirect";
 import { MAIN_ORIGIN } from "@/lib/domains";
 import {
   DEFAULT_KEYWORDS,
@@ -102,6 +103,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             __html: serializeJsonLd(buildWebsiteJsonLd()),
           }}
         />
+        <SupabaseRecoveryRedirect />
         <SmoothScroll />
         <OchiPageTransition />
         {children}

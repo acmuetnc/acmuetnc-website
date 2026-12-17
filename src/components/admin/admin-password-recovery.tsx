@@ -338,8 +338,28 @@ export function AdminResetPasswordView() {
           return;
         }
 
-        // Implicit hash tokens (#access_token=...&type=recovery) are processed
-        // automatically by supabase-js on init; check session after a tick.
+        const hashAccessToken = hashParams.get("access_token");
+        const hashRefreshToken = hashParams.get("refresh_token");
+        if (hashAccessToken && hashRefreshToken) {
+          const { data, error: sessionError } = await supabase.auth.setSession({
+            access_token: hashAccessToken,
+            refresh_token: hashRefreshToken,
+          });
+          if (!mounted) return;
+          if (sessionError || !data.session) {
+            setPhase("invalid");
+            setPhaseMessage(
+              sessionError?.message ||
+                "This password reset link is invalid or has expired."
+            );
+            return;
+          }
+          window.history.replaceState({}, "", "/admin/reset-password");
+          setAccountEmail(data.session.user.email ?? null);
+          setPhase("ready");
+          return;
+        }
+
         const { data } = await supabase.auth.getSession();
         if (!mounted) return;
         if (data.session) {
